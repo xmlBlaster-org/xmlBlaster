@@ -10,7 +10,6 @@ package org.xmlBlaster.test.persistence;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 
-import org.xmlBlaster.util.FileLocator;
 import org.xmlBlaster.util.Global;
 
 import org.xmlBlaster.client.I_XmlBlasterAccess;
@@ -99,7 +98,6 @@ public class TestPersistence extends TestCase implements I_Callback
          EraseReturnQos[] arr = senderConnection.erase(xmlKey, qos);
          assertEquals("Erase", 1, arr.length);
       } catch(XmlBlasterException e) { fail("Erase XmlBlasterException: " + e.getMessage()); }
-      checkContent(false);
 
       senderConnection.disconnect(null);
    }
@@ -143,45 +141,10 @@ public class TestPersistence extends TestCase implements I_Callback
    public void testPersistent()
    {
       sendPersistent();
-      checkContent(true);
       senderContent = senderContent + " again";
       sendPersistent();
-      checkContent(true);
    }
 
-
-   /**
-    * If the FileDriver is used, check if the correct content is written.
-    */
-   void checkContent(boolean checkContent)
-   {
-      String driverType = glob.getProperty().get("Persistence.Driver.Type", (String)null);
-      if (driverType == null || !driverType.equals("filestore")) {
-         log.info("Sorry, can't check persistence store, only checks for FileDriver is implemented");
-         return;
-      }
-
-      String path = glob.getProperty().get("Persistence.Path", (String)null);
-      if (path == null) {
-         log.info("Sorry, xmlBlaster is running memory based only, no checks possible");
-         return;
-      }
-
-      if (checkContent) {
-         try {
-            String persistenceContent = FileLocator.readAsciiFile(path, publishOid);
-            assertEquals("Written content is corrupted", senderContent, persistenceContent);
-         }
-         catch (Exception e) {
-            assertTrue("Couldn't read file " + FileLocator.concatPath(path, publishOid), false);
-         }
-      }
-      else { // Check if erased
-         java.io.File f = new java.io.File(path, publishOid);
-         if (f.exists())
-            assertTrue("File " + FileLocator.concatPath(path, publishOid) + " is not erased properly", false);
-      }
-   }
 
    /**
     * This is the callback method invoked from xmlBlaster

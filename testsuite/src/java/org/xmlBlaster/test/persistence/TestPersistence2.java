@@ -18,7 +18,6 @@ package org.xmlBlaster.test.persistence;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 
-import org.xmlBlaster.util.FileLocator;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.client.qos.ConnectQos;
@@ -126,7 +125,6 @@ public class TestPersistence2 extends TestCase
          EraseReturnQos[] arr = this.senderConnection.erase(xmlKey, qos);
          if (arr.length != 1) log.severe("Erased " + arr.length + " messages:");
       } catch(XmlBlasterException e) { log.severe("XmlBlasterException: " + e.getMessage()); }
-      //checkContent(false);
 
       this.senderConnection.disconnect(null);
       this.senderConnection = null;
@@ -175,7 +173,6 @@ public class TestPersistence2 extends TestCase
    public void testPersistent()
    {
       sendPersistent();
-      checkContent(true);
       
       senderContent = senderContent + " again";
       sendPersistent();
@@ -205,7 +202,6 @@ public class TestPersistence2 extends TestCase
       assertEquals("Message content is corrupted", new String(senderContent), msg.getContentStr());
 
       this.updateInterceptor.clear();
-      //checkContent(true);
    }
 
    /**
@@ -243,43 +239,6 @@ public class TestPersistence2 extends TestCase
       catch (Exception e) {
          log.severe(e.toString());
          e.printStackTrace();
-      }
-   }
-
-   /**
-    * If the FileDriver is used, check if the correct content is written.
-    * @deprecated FileDriver is deprecated
-    */
-   void checkContent(boolean checkContent)
-   {
-      String driverType = glob.getProperty().get("Persistence.Driver.Type", (String)null);
-      if (driverType == null || !driverType.equals("filestore")) {
-         log.info("Sorry, can't check persistence store, only checks for FileDriver is implemented");
-         return;
-      }
-
-      String path = glob.getProperty().get("Persistence.Path", (String)null);
-      if (path == null) {
-         log.info("Sorry, xmlBlaster is running memory based only, no checks possible");
-         return;
-      }
-
-      if (checkContent) {
-
-         log.info("Checking content of message " + publishOid);
-
-         try {
-            String persistenceContent = FileLocator.readAsciiFile(path, publishOid);
-            assertEquals("Written content is corrupted", senderContent, persistenceContent);
-         }
-         catch (Exception e) {
-            assertTrue("Couldn't read file " + FileLocator.concatPath(path, publishOid), false);
-         }
-      }
-      else { // Check if erased
-         java.io.File f = new java.io.File(path, publishOid);
-         if (f.exists())
-            assertTrue("File " + FileLocator.concatPath(path, publishOid) + " is not erased properly", false);
       }
    }
 

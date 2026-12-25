@@ -175,7 +175,6 @@ public final class RequestBroker extends NotificationBroadcasterSupport
    /**
     * This Interface allows to hook in you own persistence driver, configure it through xmlBlaster.properties
     */
-   // private I_PersistenceDriver persistenceDriver = null;
 
    /** Flag for performance reasons only */
    private boolean useOldStylePersistence;
