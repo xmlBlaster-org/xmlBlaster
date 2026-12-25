@@ -917,33 +917,10 @@ TODO
       <delete dir="${build.dir}/jms"/>
    </target>
 
-   <target name="appletLib_jar" depends="prepare" description="Creates a jar file with a client library for applets">
-      <mkdir dir="${build.war}"/>
-      <copy todir="${build.war}">
-         <fileset file="${src.java.dir}/org/xmlBlaster/client/protocol/http/applet/*.html"/>
-      </copy>
-      <unjar src="${lib.dir}/commons-codec.jar" dest="${build.dest}"/>
-      <jar destfile="${build.war}/xmlBlasterAppletLib.jar"
-           basedir="${build.dest}/"
-           includes="**/org/xmlBlaster/client/protocol/http/common/*.class,**/org/xmlBlaster/client/protocol/http/applet/*.class,**/org/xmlBlaster/util/def/MethodName*,**/org/apache/commons/codec/binary/Base64.class,**/org/apache/commons/codec/*.class">
-      </jar>
-   </target>
-
-   <target name="appletDemo_jar" depends="prepare" description="Creates appletDemo.jar with applet examples">
-      <mkdir dir="${build.war}"/>
-      <copy todir="${build.war}">
-         <fileset file="${demo.http.dir}/applet/*.html"/>
-      </copy>
-      <jar destfile="${build.war}/appletDemo.jar"
-           basedir="${build.dest}/"
-           includes="http/applet/*.class">
-      </jar>
-   </target>
-
    <!-- =================================================================== -->
    <!-- Creates a web archive (.war) to deploy to a modern servlet engine   -->
    <!-- =================================================================== -->
-   <target name="deploy_war" depends="prepare, dist-only, appletLib_jar, appletDemo_jar, deploy_war-only" description="Creates a web archive (.war) to deploy to a modern servlet engine"/>
+   <target name="deploy_war" depends="prepare, dist-only, deploy_war-only" description="Creates a web archive (.war) to deploy to a modern servlet engine"/>
    <target name="deploy_war-only" depends="prepare" description="Creates a web archive (.war) to deploy to a modern servlet engine, expecting everything is compiled already">
       <echo message="Please run 'build all' before if you have changed some code"/>
       <echo message="TOMCAT_HOME = ${TOMCAT_HOME}"/>
@@ -968,7 +945,7 @@ TODO
       <copy file="${lib.dir}/hsqldb.jar" tofile="${build.war}/WEB-INF/lib/hsqldb.jar"/>
       <copy file="${lib.dir}/xmlBlaster.jar" tofile="${build.war}/WEB-INF/lib/xmlBlaster.jar"/>
       -->
-      <copy file="${lib.dir}/commons-codec.jar" tofile="${build.war}/WEB-INF/lib/commons-codec.jar"/> <!-- Base64 for applet -->
+      <copy file="${lib.dir}/commons-codec.jar" tofile="${build.war}/WEB-INF/lib/commons-codec.jar"/> <!-- Base64 -->
 
       <copy todir="${build.war}/javascript">
          <fileset dir="${src.java.dir}/org/xmlBlaster/protocol/http/javascript"/>
@@ -1017,11 +994,6 @@ TODO
       <echo message="      tail -n 500 -f ${TOMCAT_HOME}/logs/catalina.out"/>
       <echo message="      http://localhost:8080/xmlBlaster         or:"/>
       <echo message="      http://localhost:8080/xmlBlaster/dhtml/systemInfo/systemInfo.html?ActionType=login&amp;xmlBlaster.loginName=karl&amp;xmlBlaster.passwd=secret"/>
-      <echo message=""/>
-      <echo message="   Start the persistent HTTP applet demo with:"/>
-      <echo message="      http://localhost:8080/xmlBlaster/HelloWorld3.html"/>
-      <echo message="      http://localhost:8080/xmlBlaster/SystemInfoApplet.html"/>
-      <echo message="      http://localhost:8080/xmlBlaster/XmlScript.html"/>
    </target>
 
    <!-- =================================================================== -->
@@ -2113,7 +2085,6 @@ TODO
       <property name="ADD_MANIFEST" value="false"/> <!-- e.g. -DADD_MANIFEST=myclient/manifest.xmlBlaster -->
       <property name="ADD_DIRECTORY" value="false"/>  <!-- e.g. -DADD_DIRECTORY=myclient/classes -->
       <property name="ADD_EMAIL" value="false"/>
-      <property name="ADD_APPLET" value="false"/>
 
       <unjar src="${lib.dir}/${name}.jar" dest="${dist-client.dir}/classes" />
       <unjar src="${lib.dir}/jzlib.jar" dest="${dist-client.dir}/classes" />
