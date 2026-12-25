@@ -309,6 +309,7 @@ public class TestSubMultiSubscribe extends TestCase
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.qos.TestSubMultiSubscribe</pre>
     */
+   @Deprecated
    public static void main(String args[]) {
       Global glob = new Global();
       if (glob.init(args) != 0) {

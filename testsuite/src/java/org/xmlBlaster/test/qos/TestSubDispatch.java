@@ -269,6 +269,7 @@ public class TestSubDispatch extends TestCase implements I_Callback
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.qos.TestSubDispatch</pre>
     */
+   @Deprecated
    public static void main(String args[])
    {
       TestSubDispatch testSub = new TestSubDispatch(new Global(args), "TestSubDispatch", TestSubDispatch.ME);

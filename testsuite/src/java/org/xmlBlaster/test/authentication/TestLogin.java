@@ -364,6 +364,7 @@ public class TestLogin extends TestCase implements I_Callback
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.authentication.TestLogin</pre>
     */
+   @Deprecated
    public static void main(String args[])
    {
       Global glob = new Global();

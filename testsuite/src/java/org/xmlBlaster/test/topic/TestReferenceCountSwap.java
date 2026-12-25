@@ -301,6 +301,7 @@ public class TestReferenceCountSwap extends TestCase implements I_ConnectionStat
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.topic.TestReferenceCountSwap</pre>
     */
+   @Deprecated
    public static void main(String args[]) {
       Global glob = new Global();
       if (glob.init(args) != 0) {

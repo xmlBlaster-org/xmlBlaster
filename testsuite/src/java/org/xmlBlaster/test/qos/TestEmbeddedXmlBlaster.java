@@ -167,6 +167,7 @@ public class TestEmbeddedXmlBlaster extends TestCase
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.qos.TestEmbeddedXmlBlaster</pre>
     */
+   @Deprecated
    public static void main(String args[])
    {
       Global glob = new Global();

@@ -421,6 +421,7 @@ public class TestC extends TestCase implements I_ExecuteListener
     * Invoke: java org.xmlBlaster.test.C.TestC
     * @deprecated Use the TestRunner from the testsuite to run it
     */
+   @Deprecated
    public static void main(String args[]) {
       Global glob = Global.instance();
       if (glob.init(args) != 0) {

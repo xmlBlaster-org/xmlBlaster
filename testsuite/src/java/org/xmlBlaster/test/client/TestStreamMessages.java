@@ -400,6 +400,7 @@ public class TestStreamMessages extends TestCase implements I_StreamingCallback 
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.client.TestStreamMessages</pre>
     */
+   @Deprecated
    public static void main(String args[]) {
       Global global = new Global();
       if (global.init(args) != 0) {

@@ -371,6 +371,7 @@ public class TestFailSafeAsync extends TestCase implements I_Callback, I_Connect
     * @deprecated Use the TestRunner from the testsuite to run it:<p />
     * <pre>   java -Djava.compiler= junit.textui.TestRunner org.xmlBlaster.test.client.TestFailSafeAsync</pre>
     */
+   @Deprecated
    public static void main(String args[]) {
       Global glob = new Global();
       if (glob.init(args) != 0) {
