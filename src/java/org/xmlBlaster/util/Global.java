@@ -2058,8 +2058,11 @@ public class Global implements Cloneable
    public final Timeout getBurstModeTimer() {
       if (this.burstModeTimer == null) {
          synchronized(this) {
-            if (this.burstModeTimer == null)
-               this.burstModeTimer = new Timeout("XmlBlaster.BurstmodeTimer");
+            if (this.burstModeTimer == null) {
+               Timeout timer = new Timeout("XmlBlaster.BurstmodeTimer");
+               cleanupWhenUnreachable(timer::shutdown);
+               this.burstModeTimer = timer;
+            }
          }
       }
       return this.burstModeTimer;
@@ -2072,8 +2075,11 @@ public class Global implements Cloneable
    public final I_TimeoutManager getPingTimer() {
       if (this.pingTimer == null) {
          synchronized(this) {
-            if (this.pingTimer == null)
-               this.pingTimer = new TimeoutPooled("XmlBlaster.PingTimerPooled"); // Note: thread name is changed to DispatchConnection#PING_THREAD_NAME
+            if (this.pingTimer == null) {
+               TimeoutPooled timer = new TimeoutPooled("XmlBlaster.PingTimerPooled"); // Note: thread name is changed to DispatchConnection#PING_THREAD_NAME
+               cleanupWhenUnreachable(timer::shutdown);
+               this.pingTimer = timer;
+            }
          }
       }
       return this.pingTimer;
@@ -2090,7 +2096,9 @@ public class Global implements Cloneable
          synchronized(this) {
             if (this.messageTimer == null) {
                boolean useWeakReferences = true;
-               this.messageTimer = new Timeout("XmlBlaster.MessageTimer", useWeakReferences);
+               Timeout timer = new Timeout("XmlBlaster.MessageTimer", useWeakReferences);
+               cleanupWhenUnreachable(timer::shutdown);
+               this.messageTimer = timer;
             }
          }
       }
@@ -2106,8 +2114,11 @@ public class Global implements Cloneable
    public final Timeout getJdbcConnectionPoolTimer() {
       if (this.jdbcConnectionPoolTimer == null) {
          synchronized(this) {
-            if (this.jdbcConnectionPoolTimer == null)
-               this.jdbcConnectionPoolTimer = new Timeout("XmlBlaster.JdbcConnectionPoolTimer");
+            if (this.jdbcConnectionPoolTimer == null) {
+               Timeout timer = new Timeout("XmlBlaster.JdbcConnectionPoolTimer");
+               cleanupWhenUnreachable(timer::shutdown);
+               this.jdbcConnectionPoolTimer = timer;
+            }
          }
       }
       return this.jdbcConnectionPoolTimer;
@@ -2135,20 +2146,18 @@ public class Global implements Cloneable
       return new ClientDispatchConnectionsHandler(this, (ClientDispatchManager)dispatchManager);
    }
 
-   public void finalize() {
-      try {
-         //if (log.isLoggable(Level.FINE)) log.fine("Entering finalize");
-         shutdown();
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-      try {
-         super.finalize();
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
+   /** One cleaner thread for all Global instances, replaces the former finalize() */
+   private static final java.lang.ref.Cleaner CLEANER = java.lang.ref.Cleaner.create();
+
+   /**
+    * Runs the given action when this Global becomes unreachable without shutdown() being called,
+    * typically to stop a timer thread which does not reference this Global.
+    * <p/>
+    * CAUTION: The action may not reference this Global, else it is never garbage collected.
+    * @param cleanupAction For example timeout::shutdown
+    */
+   protected final void cleanupWhenUnreachable(Runnable cleanupAction) {
+      CLEANER.register(this, cleanupAction);
    }
 
    public void shutdown() {

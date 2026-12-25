@@ -97,11 +97,6 @@ public final class ServerScope extends org.xmlBlaster.util.Global implements I_R
 
    private TopicAccessor topicAccessor;
 
-   public void finalize() {
-      if (log.isLoggable(Level.FINE)) log.fine("Entering finalize");
-      shutdown();
-      //super.finalize(); as our shutdown calls super.shutdown
-   }
 
    public void shutdown() {
       super.shutdown();
@@ -507,8 +502,11 @@ public final class ServerScope extends org.xmlBlaster.util.Global implements I_R
    public final Timeout getSessionTimer() {
       if (this.sessionTimer == null) {
          synchronized(this) {
-            if (this.sessionTimer == null)
-               this.sessionTimer = new Timeout("XmlBlaster.SessionTimer");
+            if (this.sessionTimer == null) {
+               Timeout timer = new Timeout("XmlBlaster.SessionTimer");
+               cleanupWhenUnreachable(timer::shutdown);
+               this.sessionTimer = timer;
+            }
          }
       }
       return this.sessionTimer;
@@ -521,8 +519,11 @@ public final class ServerScope extends org.xmlBlaster.util.Global implements I_R
    public final Timeout getTopicTimer() {
       if (this.topicTimer == null) {
          synchronized(this) {
-            if (this.topicTimer == null)
-               this.topicTimer = new Timeout("XmlBlaster.TopicTimer");
+            if (this.topicTimer == null) {
+               Timeout timer = new Timeout("XmlBlaster.TopicTimer");
+               cleanupWhenUnreachable(timer::shutdown);
+               this.topicTimer = timer;
+            }
          }
       }
       return this.topicTimer;
@@ -535,8 +536,11 @@ public final class ServerScope extends org.xmlBlaster.util.Global implements I_R
    public final Timeout getTelnetSessionTimer() {
       if (this.telnetSessionTimer == null) {
          synchronized(this) {
-            if (this.telnetSessionTimer == null)
-               this.telnetSessionTimer = new Timeout("XmlBlaster.TelnetSessionTimer");
+            if (this.telnetSessionTimer == null) {
+               Timeout timer = new Timeout("XmlBlaster.TelnetSessionTimer");
+               cleanupWhenUnreachable(timer::shutdown);
+               this.telnetSessionTimer = timer;
+            }
          }
       }
       return this.telnetSessionTimer;
