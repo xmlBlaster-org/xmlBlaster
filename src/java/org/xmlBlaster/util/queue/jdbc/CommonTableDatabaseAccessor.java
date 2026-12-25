@@ -2651,7 +2651,12 @@ public class CommonTableDatabaseAccessor implements I_StorageProblemListener, I_
       throws XmlBlasterException {
       CommonTableDatabaseAccessor manager = createInstance(glob, glob.getEntryFactory(), confType, confVersion,
                                        properties); 
-      manager.wipeOutDB(setupNewTables);
+      try {
+         manager.wipeOutDB(setupNewTables);
+      }
+      finally {
+         manager.shutdown(); // closes the connections of its own pool
+      }
    }
 
    /**

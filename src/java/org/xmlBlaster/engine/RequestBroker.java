@@ -2879,6 +2879,10 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                e.printStackTrace();
                log.severe("Raw access to database failed: " + e.toString());
             }
+            finally {
+               // Close the connections of its own pool, the database stays open for the running server
+               manager.getPool().shutdownKeepDatabase();
+            }
          }
          else {
             log.warning("Raw access to database is not possible");
@@ -3221,6 +3225,8 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          }
          finally {
             if (topicHandler!=null) glob.getTopicAccessor().release(topicHandler);
+            // Close the connections of its own pool, the database stays open for the running server
+            if (manager != null) manager.getPool().shutdownKeepDatabase();
          }
 
          long num = map.getNumOfEntries();

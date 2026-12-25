@@ -792,6 +792,13 @@ public class JdbcConnectionPool implements I_Timeout, I_StorageProblemNotifier {
    }
 
    synchronized private final void disconnect(long waitTime, boolean silent) {
+      disconnect(waitTime, silent, true);
+   }
+
+   /**
+    * @param shutdownHsqldb false: Only close our connections, an embedded HSQLDB stays open for other pools of this JVM
+    */
+   synchronized private final void disconnect(long waitTime, boolean silent, boolean shutdownHsqldb) {
       if (waitTime < 5L) waitTime = 5L;
       Connection conn = null;
       for (int i=0; i < this.connections.size(); i++) {
@@ -802,7 +809,7 @@ public class JdbcConnectionPool implements I_Timeout, I_StorageProblemNotifier {
             // commits or rolls back an active transaction prior to calling the 
             // <code>close</code> method.  If the <code>close</code> method is called
             // and there is an active transaction, the results are implementation-defined.
-            if (getUrl().startsWith("jdbc:hsqldb:")) {
+            if (shutdownHsqldb && getUrl().startsWith("jdbc:hsqldb:")) {
                try { // HSQLDB only: http://www.hsqldb.org/web/hsqlDocsFrame.html
                   Statement stmt = conn.createStatement();
                   stmt.execute("SHUTDOWN"); // or shutdown=true to cleanup .lck file!
@@ -835,11 +842,6 @@ public class JdbcConnectionPool implements I_Timeout, I_StorageProblemNotifier {
    synchronized public void disconnect() {
       if (log.isLoggable(Level.FINER)) log.finer("disconnect invoked");
       disconnect(-1L, false);
-   }
-
-   // is deprecated
-   public void finalize() {
-      shutdown();
    }
 
 
@@ -1069,6 +1071,17 @@ public class JdbcConnectionPool implements I_Timeout, I_StorageProblemNotifier {
       if (log.isLoggable(Level.FINER)) log.finer("shutdown");
       disconnect();
 //      this.initialized = false;
+      this.isShutdown = true;
+   }
+
+   /**
+    * Closes the connections of this pool, but other than shutdown() an embedded HSQLDB is not shut down.
+    * Use it for an additional pool to the database of the running server, a HSQLDB 'SHUTDOWN'
+    * would close the database for the other pools as well.
+    */
+   public synchronized void shutdownKeepDatabase() {
+      if (log.isLoggable(Level.FINER)) log.finer("shutdownKeepDatabase");
+      disconnect(-1L, false, false);
       this.isShutdown = true;
    }
 
