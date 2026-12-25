@@ -25,55 +25,72 @@ import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.key.QueryKeyData;
 import org.xmlBlaster.util.qos.DisconnectQosData;
 
-import remotecons.RemoteServer;
-import remotecons.ifc.CommandHandlerIfc;
-import remotecons.wttools.ConnectionServer;
-
-import java.util.LinkedList;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
-import java.util.Iterator;
-import java.util.Set;
-import java.util.HashSet;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.Reader;
+import java.net.ServerSocket;
+import java.net.Socket;
 
 /**
- * The gateway from outside telnet connections to inside CommandManager. 
+ * The gateway from outside telnet connections to inside CommandManager.
+ * <p />
+ * The instance created by CommandManager (the bootstrap instance) listens on the telnet port,
+ * every accepted telnet connection gets its own instance with its own login and its own thread.
  * <p />
  * @author xmlBlaster@marcelruff.info
  * @since 0.79f
  * @see <a href="http://www.xmlBlaster.org/xmlBlaster/doc/requirements/admin.telnet.html">admin.telnet requirement</a>
  * @see <a href="http://www.xmlBlaster.org/xmlBlaster/doc/requirements/admin.commands.html">admin.commands requirement</a>
  */
-public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, I_Timeout
+public final class TelnetGateway implements I_ExternGateway, I_Timeout
 {
    private String ME;
    private ServerScope glob;
    private static Logger log = Logger.getLogger(TelnetGateway.class.getName());
    private CommandManager commandManager;
    private int port;
-   private RemoteServer rs;
    private final String CRLF = "\r\n";
    private static int instanceCounter = 0;
-   private boolean isShutdown = true;
+
+   /** Protects against a client which sends endless data without a line end */
+   private static final int MAX_LINE_LENGTH = 100000;
 
    private boolean isLogin = false;
    private ConnectReturnQosServer connectRetQos;
    private String loginName = "";
    private String sessionId;
 
-   private Set telnetInstancesSet;
-
    private Timestamp timerKey;
    private long sessionTimeout = 3600000L; // autologout after 1 hour
 
-   /** The telnet connection of this instance, set by remotecons via register() */
-   private volatile ConnectionServer connectionServer;
    private AddressServer addressServer;
 
    private String lastCommand = "";
 
+   // Used by the bootstrap instance only:
+   private ServerSocket serverSocket;
+   /** The open telnet connections, the index is used by the 'who' and 'close n' commands */
+   private final List<TelnetGateway> connections = new ArrayList<TelnetGateway>();
+   private boolean isShutdown = false; // guarded by connections
+
+   // Used by the instance of a telnet connection only:
+   /** The bootstrap instance which created us, null if we are the bootstrap instance */
+   private TelnetGateway bootstrap;
+   private Socket socket;
+   private Reader in;
+   private PrintWriter out;
+   /** Echo the received characters back to the client (for windows telnet) */
+   private boolean echo = true;
+   /** Show the prompt before reading the next command */
+   private boolean prompt = true;
+
    /**
-    * Default port to access xmlBlaster with telnet for administration (2702). 
+    * Default port to access xmlBlaster with telnet for administration (2702).
     */
    public static final int TELNET_PORT = 2702;
 
@@ -82,17 +99,14 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    }
 
    /**
-    * Creates the remote console server. 
+    * Creates the remote console server.
     * <p />
     * Is called by CommandManager on startup
     * @return true if started and active
     */
    public boolean initialize(ServerScope glob, CommandManager commandManager) throws XmlBlasterException {
       initializeVariables(glob, commandManager, true);
-      boolean started = initListener();
-      if (started)
-         this.isShutdown = false; // getInstance() now creates one instance per telnet connection
-      return started;
+      return initListener();
    }
 
    /**
@@ -103,7 +117,6 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       this.glob = glob;
 
       this.ME = "TelnetGateway" + instanceCounter + this.glob.getLogPrefixDashed();
-      this.telnetInstancesSet = new HashSet();
       this.commandManager = commandManager;
       this.sessionTimeout = glob.getProperty().get("admin.remoteconsole.sessionTimeout", sessionTimeout);
       this.sessionTimeout = glob.getProperty().get("admin.remoteconsole.sessionTimeout[" + glob.getId() + "]", sessionTimeout);
@@ -125,12 +138,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       return true;
    }
 
-   // Hack into remotecons to allow shutdown (marcel)
-   public void register(remotecons.wttools.ConnectionServer server) {
-      this.connectionServer = server;
-   }
-
-   private void stopTimer() {
+   private synchronized void stopTimer() {
       if (this.timerKey != null && glob.hasTelnetSessionTimer()) {
          this.glob.getTelnetSessionTimer().removeTimeoutListener(this.timerKey);
          this.timerKey = null;
@@ -138,7 +146,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    }
 
    /**
-    * We are notified when this session expires. 
+    * We are notified when this session expires.
     * @param userData You get bounced back your userData which you passed
     *                 with Timeout.addTimeoutListener()
     */
@@ -153,8 +161,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       }
       //disconnect(); This happens automatically in Authenticate.java at the same time
       connectRetQos = null;
-      if (connectionServer != null)
-         connectionServer.shutdown();  // Hack into remotecons to allow shutdown (marcel)
+      closeSocket("Autologout, bye.");
    }
 
    private synchronized void disconnect() {
@@ -177,7 +184,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       isLogin = false;
    }
 
-   private boolean initListener() throws XmlBlasterException { 
+   private boolean initListener() throws XmlBlasterException {
       if (this.port > 1000) {
          createRemoteConsole(port);
          log.info("Started remote console server for administration, try 'telnet " + glob.getLocalIP() + " " + port + "' to access it and type 'help'.");
@@ -189,7 +196,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    }
 
    /**
-    * Creates a server which is accessible with telnet. 
+    * Creates a server which is accessible with telnet.
     * This allows you to access xmlBlaster and query for example the free memory:
     * <pre>
     *  telnet 192.168.1.2 2702
@@ -199,25 +206,239 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
     */
    private void createRemoteConsole(int port) throws XmlBlasterException {
       if (port > 1000) {
-         rs = new RemoteServer();
-         rs.setServer_port(port);
-         rs.setAs_daemon(true);
-         LinkedList ll = new LinkedList();
-         ll.add(this);
          try {
-           rs.initialize(ll);
+            this.serverSocket = new ServerSocket(port);
          } catch (IOException e) {
-           //e.printStackTrace();
-           if (log.isLoggable(Level.FINE)) log.fine("Initializing of remote console on port=" + port + " failed:" + e.toString());
-           throw new XmlBlasterException(glob, ErrorCode.INTERNAL_UNKNOWN, ME, "Initializing of remote telnet console on port=" + port + " failed:" + e.toString());
+            if (log.isLoggable(Level.FINE)) log.fine("Initializing of remote console on port=" + port + " failed:" + e.toString());
+            throw new XmlBlasterException(glob, ErrorCode.INTERNAL_UNKNOWN, ME, "Initializing of remote telnet console on port=" + port + " failed:" + e.toString());
          }
+         Thread listener = new Thread(this::acceptConnections, "XmlBlaster.TelnetListener");
+         listener.setDaemon(true);
+         listener.start();
       }
    }
 
    /**
-    * Enforced by "remotecons.CommandHandlerIfc"
+    * The thread of the bootstrap instance: Accepts telnet connections until shutdown() closes the server socket.
     */
-   public String handleCommand(String cmd) {
+   private void acceptConnections() {
+      ServerSocket server = this.serverSocket;
+      while (!server.isClosed()) {
+         Socket client;
+         try {
+            client = server.accept();
+         }
+         catch (IOException e) {
+            if (server.isClosed())
+               break; // shutdown
+            log.warning("Accepting a telnet connection on port " + port + " failed: " + e.toString());
+            try { Thread.sleep(1000); } catch (InterruptedException ie) { break; } // Avoid busy looping on e.g. 'Too many open files'
+            continue;
+         }
+         startConnection(client);
+      }
+      if (log.isLoggable(Level.FINE)) log.fine("Telnet listener on port " + port + " stopped");
+   }
+
+   /**
+    * Creates the instance for a new telnet connection and starts its thread.
+    */
+   private void startConnection(Socket client) {
+      TelnetGateway telnetGateway = new TelnetGateway();
+      telnetGateway.bootstrap = this;
+      telnetGateway.socket = client;
+      try {
+         telnetGateway.in = new BufferedReader(new InputStreamReader(client.getInputStream()));
+         telnetGateway.out = new PrintWriter(client.getOutputStream(), true);
+      }
+      catch (IOException e) {
+         log.warning("Opening the telnet connection from " + client.getRemoteSocketAddress() + " failed: " + e.toString());
+         telnetGateway.closeSocket(null);
+         return;
+      }
+      synchronized (this.connections) {
+         // Under the lock: shutdown() must not miss the session timer of a new connection
+         if (this.isShutdown) {
+            telnetGateway.closeSocket("XmlBlaster server is shutting down, bye.");
+            return;
+         }
+         telnetGateway.initializeVariables(glob, commandManager, false);
+         this.connections.add(telnetGateway);
+      }
+      Thread thread = new Thread(telnetGateway::serve, "XmlBlaster.TelnetConnection-" + client.getRemoteSocketAddress());
+      thread.setDaemon(true);
+      thread.start();
+   }
+
+   /**
+    * The thread of a telnet connection: Reads and executes the commands until the client
+    * closes the connection, sends 'quit', or the connection is closed by us.
+    */
+   private void serve() {
+      try {
+         while (true) {
+            if (this.prompt) {
+               this.out.print(this.socket.getLocalAddress().getHostAddress() + " << ");
+               this.out.flush();
+            }
+            String line = readLine();
+            if (line == null)
+               break; // The client has closed the connection
+            if (!processLine(line))
+               break; // 'quit'
+         }
+      }
+      catch (IOException e) {
+         if (log.isLoggable(Level.FINE)) log.fine("Telnet connection " + this.socket.getRemoteSocketAddress() + " is lost: " + e.toString());
+      }
+      finally {
+         this.bootstrap.removeConnection(this);
+         stopTimer();
+         disconnect();
+         closeSocket(null);
+      }
+   }
+
+   /**
+    * Reads one command line, the line end is '\n', a '\r' is ignored.
+    * @return The line, null if the client has closed the connection
+    */
+   private String readLine() throws IOException {
+      StringBuilder line = new StringBuilder(80);
+      while (true) {
+         int c = this.in.read();
+         if (c == -1)
+            return null;
+         if (this.echo) {
+            this.out.print((char)c);
+            this.out.flush();
+         }
+         if (c == '\n')
+            return line.toString();
+         if (c != '\r')
+            line.append((char)c);
+         if (line.length() > MAX_LINE_LENGTH)
+            throw new IOException("Command line is longer than " + MAX_LINE_LENGTH + " characters");
+      }
+   }
+
+   /**
+    * Executes one command line and sends the response to the client.
+    * @return false if the connection shall be closed
+    */
+   private boolean processLine(String line) {
+      String cmd = line.trim();
+
+      if (cmd.equalsIgnoreCase("quit")) {
+         lastCommand = "";
+         stopTimer();
+         disconnect();
+         write("Bye" + CRLF);
+         return false;
+      }
+
+      if (cmd.startsWith("echo")) {
+         this.echo = !this.echo;
+         write("Echo your command is now in '" + this.echo + "' mode" + CRLF);
+         return true;
+      }
+
+      if (cmd.equals("help") || cmd.startsWith("help ")) {
+         write(help());
+         return true;
+      }
+
+      if (cmd.equals("who") || cmd.startsWith("close")) {
+         if (!isLogin)
+            write(getErrorText("Please login first with 'connect <loginName> <password>'"));
+         else if (cmd.equals("who"))
+            write(this.bootstrap.who(this));
+         else
+            write(closeOtherConnection(cmd.substring("close".length()).trim()));
+         return true;
+      }
+
+      String result = handleCommand(line);
+      if (result == null || result.length() < 1)
+         result = "Command '" + cmd + "' not understood." + CRLF;
+      write(result);
+      return true;
+   }
+
+   /**
+    * The 'close n' command.
+    */
+   private String closeOtherConnection(String number) {
+      int index;
+      try {
+         index = Integer.parseInt(number);
+      }
+      catch (NumberFormatException e) {
+         return "Bad argument to 'close' command. I need integer number here." + CRLF;
+      }
+      TelnetGateway other = this.bootstrap.getConnection(index);
+      if (other == null)
+         return "Argument out of range. Check valid ranges with 'who' command." + CRLF;
+      log.info("Telnet client '" + loginName + "' closes telnet connection " + other.socket.getRemoteSocketAddress());
+      other.closeSocket("Your connection is closed by another administrator, bye.");
+      return "Closed " + other.socket.getRemoteSocketAddress() + CRLF;
+   }
+
+   private void write(String text) {
+      this.out.print(text);
+      this.out.flush();
+      this.prompt = text.endsWith(CRLF);
+   }
+
+   /**
+    * Closes the socket of a telnet connection, its thread then terminates and logs out.
+    * @param message Is sent to the client before closing, can be null
+    */
+   private void closeSocket(String message) {
+      if (message != null && this.out != null) {
+         this.out.print(CRLF + message + CRLF);
+         this.out.flush();
+      }
+      try {
+         this.socket.close();
+      }
+      catch (IOException e) {
+         if (log.isLoggable(Level.FINE)) log.fine("Closing telnet connection failed: " + e.toString());
+      }
+   }
+
+   /** Called on the bootstrap instance */
+   private void removeConnection(TelnetGateway telnetGateway) {
+      synchronized (this.connections) {
+         this.connections.remove(telnetGateway);
+      }
+   }
+
+   /** Called on the bootstrap instance */
+   private TelnetGateway getConnection(int index) {
+      synchronized (this.connections) {
+         if (index < 0 || index >= this.connections.size())
+            return null;
+         return this.connections.get(index);
+      }
+   }
+
+   /** Called on the bootstrap instance, the 'who' command */
+   private String who(TelnetGateway me) {
+      StringBuilder sb = new StringBuilder(CRLF);
+      synchronized (this.connections) {
+         for (int i = 0; i < this.connections.size(); i++) {
+            TelnetGateway gw = this.connections.get(i);
+            sb.append((gw == me) ? "this: " : "other: ").append(i).append(". ");
+            sb.append(gw.socket.getRemoteSocketAddress());
+            if (gw.isLogin) sb.append(" '").append(gw.loginName).append("'");
+            sb.append(CRLF);
+         }
+      }
+      return sb.toString();
+   }
+
+   private String handleCommand(String cmd) {
       try {
          if (cmd == null || cmd.length() < 1) {
             lastCommand = "";
@@ -227,13 +448,6 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
          if (cmd.length() < 1) {
             lastCommand = "";
             return getErrorText("Ignoring your empty command.");
-         }
-
-         if (cmd.equalsIgnoreCase("quit")) {
-            lastCommand = "";
-            stopTimer();
-            disconnect();
-            return null; // handled by internal Handler
          }
 
          // Commands without login:
@@ -264,10 +478,6 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
                lastCommand = cmd;
                return getErrorText("Ignoring your empty command '" + cmd + "'");
             }
-            if (cmdType.equalsIgnoreCase("echo")) {
-               lastCommand = cmd;
-               return null;
-            }
          }
 
          String query = cmd.substring(cmdType.length()).trim();
@@ -276,7 +486,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
             lastCommand = cmd;
             long usedMem = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory());
             String freeMem = Global.byteString(Global.heapMemoryUsage-usedMem);
-            
+
             String ret;
             if (Global.totalPhysicalMemorySize > 0) // JDK >= 1.5
                ret = "Physical RAM size is " + Global.byteString(Global.totalPhysicalMemorySize) + "," +
@@ -298,7 +508,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
                return getErrorText("Please give me a password to connect: '" + cmd + " <passwd>'");
             }
             String passwd = st.nextToken();
-            connect(loginName, passwd); // throws Exception or sets isLogin=true  
+            connect(loginName, passwd); // throws Exception or sets isLogin=true
             log.info("Successful login for telnet client '" + loginName + "', session timeout is " +
                      Timestamp.millisToNice(sessionTimeout));
             lastCommand = cmd;
@@ -360,7 +570,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
          }
          else if (cmdType.equalsIgnoreCase("SET")) {
             SetReturn ret = commandManager.set(this.addressServer, sessionId, query);
-            if (ret == null) return "NO ENTRY SET: " + ret.commandWrapper.getCommand() + CRLF;
+            if (ret == null) return "NO ENTRY SET: " + query + CRLF;
             return ((ret.commandWrapper==null) ? "" : ret.commandWrapper.getCommandStripAssign() + "=") + ret.returnString + CRLF;
          }
          else {
@@ -386,10 +596,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       return text;
    }
 
-   /**
-    * Enforced by "remotecons.CommandHandlerIfc"
-    */
-   public String help() {
+   private String help() {
       return CRLF +
              "  XmlBlaster telnet administration" + CRLF +
              "   connect [name] [passwd]  Login with your login name and password" + CRLF +
@@ -400,75 +607,14 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
              "   mem [total|free]         Display amount of memory on remote system" + CRLF +
              "   maxMemStr                Display amount of memory on remote system" + CRLF +
              "   exit                     Call System.exit(0) on remote system" + CRLF +
+             "   who                      List all telnet connections" + CRLF +
+             "   close [n]                Close the telnet connection number n" + CRLF +
+             "   echo                     Switch 'echo' mode (needed for windows telnet)" + CRLF +
+             "   quit                     Logout and close this connection" + CRLF +
+             "   help                     Display this help" + CRLF +
              "  For query syntax see" + CRLF +
              "  http://www.xmlblaster.org/xmlBlaster/doc/requirements/admin.telnet.html" + CRLF +
              "  http://www.xmlblaster.org/xmlBlaster/doc/requirements/admin.commands.html" + CRLF + CRLF;
-   }
-   /**
-    * Enforced by "remotecons.CommandHandlerIfc"
-    */
-   public String help(String cmd) {
-      return "";
-   }
-
-   public CommandHandlerIfc getInstance() {
-      //log.error(ME, "DEBUG ONLY: Entering getInstance(isShutdown="+isShutdown+", port="+this.port+")");
-      if (isShutdown) return this; // Called on shutdown, we need to investigate and redesign the whole baby
-
-      if (this.port <= 1000) {
-         return null;
-      }
-
-      //!!!! register to CommandManager as it needs to destroy the timer?? what in cluster env?
-
-      removeClosedConnections();
-
-      TelnetGateway telnetGateway = new TelnetGateway();
-      telnetGateway.initializeVariables(glob, commandManager, false);
-      synchronized (this.telnetInstancesSet) {
-         this.telnetInstancesSet.add(telnetGateway);
-      }
-      return telnetGateway;
-   }
-
-   /**
-    * Called on the bootstrap instance: Forget the instances of telnet connections which are closed,
-    * their xmlBlaster session is logged out.
-    * remotecons gives no callback when a connection is closed, but its ConnectionServer thread terminates.
-    */
-   private void removeClosedConnections() {
-      TelnetGateway[] closed;
-      synchronized (this.telnetInstancesSet) {
-         java.util.List list = new java.util.ArrayList();
-         Iterator it = this.telnetInstancesSet.iterator();
-         while (it.hasNext()) {
-            TelnetGateway gw = (TelnetGateway)it.next();
-            if (gw.isConnectionClosed()) {
-               it.remove();
-               list.add(gw);
-            }
-         }
-         closed = (TelnetGateway[])list.toArray(new TelnetGateway[list.size()]);
-      }
-      for (int i = 0; i < closed.length; i++) {
-         closed[i].closeConnection();
-      }
-   }
-
-   /** @return true if the telnet connection of this instance has terminated */
-   private boolean isConnectionClosed() {
-      ConnectionServer server = this.connectionServer;
-      return server != null && server.getState() == Thread.State.TERMINATED;
-   }
-
-   /**
-    * Cleanup of one telnet connection: stop its timer and logout its session.
-    * Note: Does not remove the telnet session timer which is shared by all connections, see shutdown()
-    */
-   private void closeConnection() {
-      stopTimer();
-      disconnect();
-      isLogin = false;
    }
 
    public String getName() {
@@ -476,7 +622,7 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    }
 
    /**
-    * Login to xmlBlaster server. 
+    * Login to xmlBlaster server.
     */
    public void connect(String loginName, String passwd) throws XmlBlasterException {
       if (log.isLoggable(Level.FINER)) log.finer("Entering login(loginName=" + loginName/* + ", qos=" + qos_literal */ + ")");
@@ -505,32 +651,38 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
          log.info("Session for " + loginName + " lasts forever, requested expiry timer was 0");
    }
 
+   /**
+    * Called by CommandManager on the bootstrap instance: Stops listening, logs out all telnet sessions
+    * and closes their connections.
+    */
    public void shutdown() {
-      //Thread.currentThread().dumpStack();
       if (log.isLoggable(Level.FINER)) log.finer("Invoking shutdown()");
-      if (this.glob.hasTelnetSessionTimer()) {
-         stopTimer();
+      TelnetGateway[] arr;
+      synchronized (this.connections) {
+         this.isShutdown = true;
+         arr = this.connections.toArray(new TelnetGateway[this.connections.size()]);
+         this.connections.clear();
+      }
+      if (this.serverSocket != null) {
+         try {
+            this.serverSocket.close();
+         }
+         catch (IOException e) {
+            log.warning("Closing the telnet server socket on port " + port + " failed: " + e.toString());
+         }
+         this.serverSocket = null;
+      }
+      for (int i = 0; i < arr.length; i++) {
+         arr[i].stopTimer();
+         arr[i].disconnect(); // logout now, while the server is still alive
+         arr[i].closeSocket("XmlBlaster server is shutting down, bye.");
+      }
+      stopTimer();
+      disconnect();
+      if (this.glob != null && this.glob.hasTelnetSessionTimer()) {
          this.glob.removeTelnetSessionTimer();
       }
-      disconnect(); // needs isLogin==true to logout
-      isLogin = false;
-      if (this.telnetInstancesSet != null) {
-         TelnetGateway[] arr;
-         synchronized (this.telnetInstancesSet) {
-            arr = (TelnetGateway[])this.telnetInstancesSet.toArray(new TelnetGateway[this.telnetInstancesSet.size()]);
-            this.telnetInstancesSet.clear();
-         }
-         for (int i = 0; i < arr.length; i++) {
-            arr[i].shutdown();
-         }
-         //telnetInstancesSet = null;
-      }
-      if (rs != null) {
-         rs.disable();
-         rs = null;
-         if (log.isLoggable(Level.FINE)) log.fine("Shutdown done, telnet disabled.");
-      }
-      isShutdown = true;
+      if (log.isLoggable(Level.FINE)) log.fine("Shutdown done, telnet disabled.");
    }
 
    /**
@@ -550,10 +702,14 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
       if (extraOffset == null) extraOffset = "";
       offset += extraOffset;
 
+      int numInstances;
+      synchronized (this.connections) {
+         numInstances = this.connections.size();
+      }
       sb.append(offset).append("<telnetGateway");
       sb.append(" port='").append(this.port).append("'");
       sb.append(" loginName='").append(this.loginName).append("'");
-      sb.append(" numInstances='").append((this.telnetInstancesSet != null)?this.telnetInstancesSet.size():0).append("'");
+      sb.append(" numInstances='").append(numInstances).append("'");
       sb.append(">");
       if (this.glob.hasTelnetSessionTimer()) {
          sb.append(offset).append(" <hasTimer/>");

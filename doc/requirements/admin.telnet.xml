@@ -7,13 +7,8 @@
     There is support to access xmlBlaster with telnet.
     You can for example query the free memory of the server JVM or shutdown xmlBlaster.
     <p>
-    This is based on <a href="http://wttools.sourceforge.net/" target="others">Remote Console</a>
-    of the WTTools project. 
-    </p>
-    <p>
-    The plugin architecture of <i>remotecons</i> allowed us
-    to add xmlBlaster specific functionality like internal state queries or setting
-    of properties.
+    Every telnet connection has its own login session. If a client closes the connection
+    (or types 'quit') its session is logged out.
     </p>
     <p>
     The default port to access xmlBlaster is 2702, configuring the port to 0 switches
@@ -422,22 +417,21 @@ joe,jack,averell,william
 
    <example lang="any">
 192.168.1.2 &lt;&lt; help
-remotecons.wttools.ConnectionServer$InternalCommands >> 
-  echo           - switch 'echo' mode (for windows telnet is really needed)
-  quit           - close connection to server
-  who            - list all active connections
-  close n        - close active connection number 'n'
-  help [command] - display this message info
 
-org.xmlBlaster.engine.admin.extern.TelnetGateway >> 
   XmlBlaster telnet administration
-   connect [name] [passwd]  Login with you login name and password
+   connect [name] [passwd]  Login with your login name and password
    get [query]              Get property or xmlBlaster state
    set [query]              Set a property or change xmlBlaster setting
    time                     Display current time on server
    gc                       Run System.gc() command on remote system
    mem [total|free]         Display amount of memory on remote system
+   maxMemStr                Display amount of memory on remote system
    exit                     Call System.exit(0) on remote system
+   who                      List all telnet connections
+   close [n]                Close the telnet connection number n
+   echo                     Switch 'echo' mode (needed for windows telnet)
+   quit                     Logout and close this connection
+   help                     Display this help
   For query syntax see
   http://www.xmlblaster.org/xmlBlaster/doc/requirements/admin.telnet.html
   http://www.xmlblaster.org/xmlBlaster/doc/requirements/admin.commands.html
@@ -479,7 +473,6 @@ org.xmlBlaster.engine.admin.extern.TelnetGateway >>
       </p>
    </todo>
    
-   <see type="INTERNET">http://wttools.sourceforge.net/remotecons/package.html</see>
    <see type="API">org.xmlBlaster.engine.admin.extern.TelnetGateway</see>
    <see type="REQ">admin</see>
    <see type="REQ">admin.commands</see>

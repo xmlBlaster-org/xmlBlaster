@@ -152,7 +152,7 @@ TODO
 
    <property name="cp.j2ee" value="lib/connector.jar:lib/jaas.jar:lib/jta-spec1_0_1.jar:lib/javax.jms.jar:lib/ejb2.0.jar"/>
    <property name="cp.xml" value="lib/omquery.jar:lib/xtdash.jar"/>
-   <property name="cp.core" value="lib/remotecons.jar:lib/joda-time.jar:lib/servlet.jar:lib/xmlunit.jar:${JAVA_HOME}/lib/tools.jar:lib/gnu-regexp.jar:lib/commons-codec.jar:lib/commons-lang-2.4.jar:lib/quartz/quartz-2.3.2-full.jar:lib/commons-collections-3.2.jar:lib/junit-platform-console-standalone-6.0.3.jar"/>
+   <property name="cp.core" value="lib/joda-time.jar:lib/servlet.jar:lib/xmlunit.jar:${JAVA_HOME}/lib/tools.jar:lib/gnu-regexp.jar:lib/commons-codec.jar:lib/commons-lang-2.4.jar:lib/quartz/quartz-2.3.2-full.jar:lib/commons-collections-3.2.jar:lib/junit-platform-console-standalone-6.0.3.jar"/>
 
    <property name="cp.xmlrpc3" value="lib/xmlrpc3/commons-logging-1.1.jar:lib/xmlrpc3/ws-commons-util-1.0.2.jar:lib/xmlrpc3/xmlrpc-client-3.1.1.jar:lib/xmlrpc3/xmlrpc-common-3.1.1.jar:lib/xmlrpc3/xmlrpc-server-3.1.1.jar"/>
    <property name="cp.other" value="lib/jakarta.mail-2.0.1.jar:lib/jakarta.activation-2.0.1.jar:lib/batik/batik.jar:lib/batik/js.jar:lib/jax.jar:lib/jhotdraw.jar:lib/naming-common.jar:lib/naming-java.jar:lib/commons-logging.jar:lib/log4j-api-2.16.0.jar:lib/log4j-1.2-api-2.16.0.jar:lib/log4j-core-2.16.0.jar:lib/jzlib.jar"/>
@@ -859,7 +859,7 @@ TODO
         includes="jboss-service.xml"
         prefix="META-INF"/>
       <fileset dir="${lib.dir}"
-        includes="jakarta.activation-2.0.1.jar,omquery.jar,xtdash.jar,remotecons.jar,joda-time.jar,jax.jar,xmlrpc3/commons-logging-1.1.jar,xmlrpc3/ws-commons-util-1.0.2.jar,xmlrpc3/xmlrpc-client-3.1.1.jar,xmlrpc3/xmlrpc-common-3.1.1.jar,xmlrpc3/xmlrpc-server-3.1.1.jar,gnu-regexp.jar,tinySQL.jar,jzlib.jar"
+        includes="jakarta.activation-2.0.1.jar,omquery.jar,xtdash.jar,joda-time.jar,jax.jar,xmlrpc3/commons-logging-1.1.jar,xmlrpc3/ws-commons-util-1.0.2.jar,xmlrpc3/xmlrpc-client-3.1.1.jar,xmlrpc3/xmlrpc-common-3.1.1.jar,xmlrpc3/xmlrpc-server-3.1.1.jar,gnu-regexp.jar,tinySQL.jar,jzlib.jar"
         />                                             
       <fileset dir="${build.dir}/sar"
         includes="xmlBlaster.properties,xmlBlasterPlugins.xml,xmlBlaster.jar"
@@ -1792,7 +1792,6 @@ TODO
       <unjar src="${lib.dir}/gnu-regexp.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/omquery.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/xtdash.jar" dest="${dist-classes.dir}" />
-      <unjar src="${lib.dir}/remotecons.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/joda-time.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/commons-codec.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/commons-lang-2.4.jar" dest="${dist-classes.dir}" />

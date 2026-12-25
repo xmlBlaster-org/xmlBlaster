@@ -164,19 +164,6 @@ only the SNMP subagent module jax.jar is GPL only!
   See http://xml.apache.org/
 
 
-21) remotecons.jar
-==================
-   Is under LGPL, see http://wttools.sourceforge.net/, Mai, 09 2002
-   Version 1.0
-   Allows to access xmlBlaster with telnet.
-   (CommandHandlerImpl loaded in ConnectionServer.java:160)
-   Switched off CommandHandlerImpl in ConnectionServer.java:160
-   Switched off show in ConnectionServer.java:342
-   Switched off ls in ConnectionServer.java:342
-   Switched off exec in CommandHandlerImpl.java:101
-   Added shutdown hook.
-
-
 22) jax.jar
 ===========
    The SNMP subagent is using jax.jar from jax-0.0.15

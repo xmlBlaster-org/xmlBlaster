@@ -37,7 +37,6 @@
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/naming-java.jar"/>
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/omquery.jar"/>
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/postgresql.jar"/>
-	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/remotecons.jar"/>
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/servlet.jar"/>
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/test.jar"/>
 	<classpathentry kind="var" path="XMLBLASTER_HOME/lib/tinySQL.jar"/>
