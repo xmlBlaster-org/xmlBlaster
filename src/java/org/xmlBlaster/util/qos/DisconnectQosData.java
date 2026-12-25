@@ -11,6 +11,7 @@ import java.util.Properties;
 import java.util.logging.Logger;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.property.PropBoolean;
 
 
@@ -35,12 +36,20 @@ public class DisconnectQosData extends QosData implements java.io.Serializable, 
       this(glob, null, null);
    }
 
+   public DisconnectQosData(Global glob, I_DisconnectQosFactory factory) {
+      this(glob, factory, null);
+   }
+   
    /**
     * Parses the given ASCII logout QoS. 
     */
    public DisconnectQosData(Global glob, I_DisconnectQosFactory factory, String serialData) {
       super(glob, serialData, org.xmlBlaster.util.def.MethodName.DISCONNECT);
-      this.factory = (factory == null) ? this.glob.getDisconnectQosFactory() : factory;
+      this.factory = (factory == null) ? this.glob.getDisconnectQosFactory(serialData) : factory;
+   }
+
+   public void setQosFormat(QosFormatEnum qosFormat) {
+      this.factory = glob.getDisconnectQosFactory(qosFormat);
    }
 
    /**
@@ -58,7 +67,7 @@ public class DisconnectQosData extends QosData implements java.io.Serializable, 
     * @return An XML ASCII string
     */
    public String toString() {
-      return toXml();
+      return serialize();
    }
 
    /**
@@ -109,8 +118,8 @@ public class DisconnectQosData extends QosData implements java.io.Serializable, 
     * The default is to include the security string
     * @return internal state of the RequestBroker as a XML ASCII string
     */
-   public final String toXml() {
-      return toXml(null, null);
+   public final String serialize() {
+      return serialize(null, null);
    }
 
    /**
@@ -119,7 +128,7 @@ public class DisconnectQosData extends QosData implements java.io.Serializable, 
     * @param extraOffset indenting of tags for nice output
     * @return internal state of the RequestBroker as a XML ASCII string
     */
-   public final String toXml(String extraOffset, Properties props) {
+   public final String serialize(String extraOffset, Properties props) {
       return this.factory.writeObject(this, extraOffset, props);
    }
 

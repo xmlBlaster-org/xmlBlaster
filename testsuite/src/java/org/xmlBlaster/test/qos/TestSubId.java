@@ -6,22 +6,24 @@ Comment:   Demo code for a client using xmlBlaster
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.test.qos;
 
-import java.util.logging.Logger;
 import java.util.logging.Level;
-import org.xmlBlaster.util.Global;
+import java.util.logging.Logger;
+
+import org.xmlBlaster.client.I_Callback;
+import org.xmlBlaster.client.I_XmlBlasterAccess;
+import org.xmlBlaster.client.key.UpdateKey;
 import org.xmlBlaster.client.qos.ConnectQos;
 import org.xmlBlaster.client.qos.ConnectReturnQos;
-import org.xmlBlaster.util.XmlBlasterException;
-import org.xmlBlaster.client.I_XmlBlasterAccess;
-import org.xmlBlaster.client.I_Callback;
-import org.xmlBlaster.client.key.UpdateKey;
-import org.xmlBlaster.client.qos.UpdateQos;
 import org.xmlBlaster.client.qos.SubscribeQos;
-import org.xmlBlaster.client.qos.EraseReturnQos;
+import org.xmlBlaster.client.qos.UpdateQos;
+import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.MsgUnit;
+import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.Constants;
 
-import junit.framework.*;
+import junit.framework.Test;
+import junit.framework.TestCase;
+import junit.framework.TestSuite;
 
 
 /**
@@ -128,7 +130,7 @@ public class TestSubId extends TestCase implements I_Callback
                   "client/someOtherUser/session/1" +
                   "-" + myCounter;
          sq.setSubscriptionId(sentSubscribeId);
-         senderConnection.subscribe(xmlKey, sq.toXml()).getSubscriptionId();
+         senderConnection.subscribe(xmlKey, sq.serialize()).getSubscriptionId();
          fail("Illegal subscriptionId should throw an exception");
          
       } catch(XmlBlasterException e) {
@@ -157,7 +159,7 @@ public class TestSubId extends TestCase implements I_Callback
          sq.setSubscriptionId(sentSubscribeId);
          numReceived = 0;
          this.subscribeId = null;
-         this.subscribeId = senderConnection.subscribe(xmlKey, sq.toXml()).getSubscriptionId();
+         this.subscribeId = senderConnection.subscribe(xmlKey, sq.serialize()).getSubscriptionId();
          assertEquals("Sent sentSubscribeId= " + sentSubscribeId + " The returned subscriptionId=" + subscribeId + " is wrong", sentSubscribeId, subscribeId);
          log.info("Success: Subscribe on " + subscribeId + " done");
          
@@ -224,7 +226,7 @@ public class TestSubId extends TestCase implements I_Callback
    public String update(String cbSessionId, UpdateKey updateKey, byte[] content, UpdateQos updateQos)
    {
       if (log.isLoggable(Level.FINER)) log.finer("Receiving update of a message ...");
-      log.info("sentSubscribeId=" + sentSubscribeId + ":" + updateQos.toXml());
+      log.info("sentSubscribeId=" + sentSubscribeId + ":" + updateQos.serialize());
 
       if (updateQos.isErased()) {
          return "";

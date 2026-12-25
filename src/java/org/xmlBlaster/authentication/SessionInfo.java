@@ -45,6 +45,7 @@ import org.xmlBlaster.engine.query.plugins.QueueQueryPlugin;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.I_Timeout;
 import org.xmlBlaster.util.MsgUnit;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.Timeout;
 import org.xmlBlaster.util.Timestamp;
@@ -59,6 +60,8 @@ import org.xmlBlaster.util.dispatch.DispatchStatistic;
 import org.xmlBlaster.util.dispatch.I_ConnectionStatusListener;
 import org.xmlBlaster.util.error.I_MsgErrorHandler;
 import org.xmlBlaster.util.qos.ClientProperty;
+import org.xmlBlaster.util.qos.DisconnectQosData;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.QueryQosData;
 import org.xmlBlaster.util.qos.address.AddressBase;
 import org.xmlBlaster.util.qos.address.CallbackAddress;
@@ -196,7 +199,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
       this.startupTime = System.currentTimeMillis();
       this.subjectInfo = subjectInfo;
       this.securityCtx = securityCtx;
-      this.connectQos = connectQos;
+      this.connectQos = connectQos;  // from here on we know this connections qosFormat
 
       this.msgErrorHandler = new MsgErrorHandler(glob, this);
       String type = connectQos.getSessionCbQueueProperty().getType();
@@ -265,6 +268,14 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
       return !isShutdown();
    }
 
+   /**
+    * helper to quickly access qosFormat
+    * It is determined by the <code>connectQos</code> Field
+    * @return qosFormat that the client uses
+    */
+   public QosFormatEnum getConnectionQosFormat() {
+      return this.connectQos == null ? null : this.connectQos.getConnectionQosFormat();
+   }
    /**
     * The unique name of this session instance.
     * @return Never null, for example "/xmlBlaster/node/heron/client/joe/session/-2"
@@ -523,8 +534,9 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
       log.warning(ME+": Session timeout for " + getLoginName() + " occurred, session '" + getSecretSessionId() + "' is expired, autologout");
       DisconnectQosServer qos = new DisconnectQosServer(glob);
       qos.deleteSubjectQueue(true);
+      qos.getData().setQosFormat(this.getConnectionQosFormat());
       try {
-         glob.getAuthenticate().disconnect(getAddressServer(), getSecretSessionId(), qos.toXml());
+         glob.getAuthenticate().disconnect(getAddressServer(), getSecretSessionId(), qos.serialize());
       } catch (XmlBlasterException e) {
          e.printStackTrace();
          log.severe(ME+": Internal problem with disconnect: " + e.toString());
@@ -768,7 +780,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
       if (props == null) props = new Properties();
       props.put(Constants.TOXML_NOSECURITY, ""+true);
       if (connectQos != null) {
-         sb.append(connectQos.toXml(extraOffset+Constants.INDENT, props));
+         sb.append(connectQos.serialize(extraOffset+Constants.INDENT, props));
       }
 
       ServerDispatchManager dispatchManager = this.dispatchManager;
@@ -790,7 +802,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
 
    //=========== Enforced by I_AdminSession ================
    public String getQos() {
-      return (this.connectQos == null) ? "" : this.connectQos.toXml();
+      return (this.connectQos == null) ? "" : this.connectQos.serialize();
    }
 
    public final boolean isCallbackConfigured() {
@@ -978,7 +990,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
          uq = new SubscribeQos(glob);
       }
       else {
-         uq = new SubscribeQos(glob, glob.getQueryQosFactory().readObject(qos));
+         uq = new SubscribeQos(glob, I_QueryQosFactory.parse(glob, qos));
       }
       SubscribeQosServer uqs = new SubscribeQosServer(glob, uq.getData());
 
@@ -1009,7 +1021,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
 	         uq = new GetQos(glob);
 	      }
 	      else {
-	         uq = new GetQos(glob, glob.getQueryQosFactory().readObject(qos));
+	         uq = new GetQos(glob, I_QueryQosFactory.parse(glob, qos));
 	      }
 	      GetQosServer uqs = new GetQosServer(glob, uq.getData());
 
@@ -1040,7 +1052,7 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
       if (qos == null || qos.length() == 0 || qos.equalsIgnoreCase("String"))
          uq = new UnSubscribeQos(glob);
       else
-         uq = new UnSubscribeQos(glob, glob.getQueryQosFactory().readObject(qos));
+         uq = new UnSubscribeQos(glob, I_QueryQosFactory.parse(glob, qos));
       UnSubscribeQosServer uqs = new UnSubscribeQosServer(glob, uq.getData());
 
       String[] ret = glob.getRequestBroker().unSubscribe(this, uk.getData(), uqs);
@@ -1107,7 +1119,10 @@ public final class SessionInfo implements I_Timeout, I_StorageSizeListener
 
    public final String killSession() throws XmlBlasterException {
 	  try {
-         glob.getAuthenticate().disconnect(getAddressServer(), securityCtx.getSecretSessionId(), "<qos/>");
+	     DisconnectQosData disconnnectQos = new DisconnectQosData(glob);
+         QosFormatEnum connectionQosFormat = sessionInfoProtector.getConnectQos() == null ? null : sessionInfoProtector.getConnectQos().getConnectionQosFormat();
+	     disconnnectQos.setQosFormat(connectionQosFormat);
+        glob.getAuthenticate().disconnect(getAddressServer(), securityCtx.getSecretSessionId(), disconnnectQos.serialize());
 	  }
 	  catch (XmlBlasterException e) {
 		 String key = getSubjectInfo().lookupSessionKey(this);

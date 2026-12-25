@@ -8,12 +8,17 @@ package org.xmlBlaster.util.protocol.email;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-
-import javax.mail.internet.AddressException;
-import javax.mail.internet.InternetAddress;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.xmlBlaster.util.IsoDateParser;
 import org.xmlBlaster.util.ReplaceVariable;
@@ -22,6 +27,9 @@ import org.xmlBlaster.util.XmlNotPortable;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.xbformat.MsgInfoParserFactory;
+
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 
 /**
  * Value object holding the most commonly used email fields.
@@ -53,12 +61,25 @@ attachement {
  * @see http://www.faqs.org/rfcs/rfc2822.html
  */
 public class EmailData {
+
    private static Logger log = Logger.getLogger(EmailData.class.getName());
 
    protected String encoding = Constants.UTF8_ENCODING; // "text/plain; charset=UTF-8"
    public final static String CONTENTTYPE_TEXT = "text/plain";
    public final static String CONTENTTYPE_HTML = "text/html";
    public final static String CONTENTTYPE_HTML_UTF8 = "text/html; charset=utf-8";
+   /**
+    * Multiple email addresses in a single field: alice@example.com;bob@example.com;charlie@example.com
+    * <p>
+    * Note that thunderbird support ; as well when pasted into the to field, but no blanks only " ":
+    * alice@example.com,bob@example.com , charlie@example.com; jack@example.com
+    * It ignores extra whitespace around addresses.
+    * <p>
+    * Semicolon ; is the standard separator in Microsoft Outlook (Windows).
+    */
+   
+   public final static String ADDRESS_SEP = ";";
+   public final static String ADDRESS_SEP_TOLERANT = ",";
    /**
     * For HTML content use "text/html; charset=utf-8"
     * <p>
@@ -84,6 +105,27 @@ public class EmailData {
 
    /** Containts AttachmentHolder instances */
    protected ArrayList<AttachmentHolder> attachments;
+   
+   /**
+    * Used for send - replyTo use cases to bounce back eg a ref_poi guid (is not a standardized name but our own invention)
+    * BUGGY, don't use, outlook and thunderbird don't send received headers back with replyTo
+    * <p>
+    * Probably fine for forward messages
+    */
+   public static final String CONVERSATION_HEADER_KEY = "X-XmlBlaster-Conversation-ID";
+   
+   /** 
+    * Bounced by ReplyTo responses.
+    * <p>
+    * Can be a guid or a ticketId like "ticket-123456" etc, is sent inside
+    * message.setHeader("X-XmlBlaster-Conversation-ID", headerGuid);
+    * and in "" extracted like 
+    * String[] headerGuid = message.getHeader("X-XmlBlaster-Conversation-ID");
+    * <p>
+    * Invisible for normal users
+    * Nice for internal references 
+    */
+   protected String headerConversationId;
 
    /** Contains sessionId * */
    protected String sessionId;
@@ -133,25 +175,18 @@ public class EmailData {
 
    private String messageIdFileName = MESSAGEID_TAG+MESSAGEID_EXTENSION;
    
+   private MailDeliveryStatus mailDeliveryStatus = new MailDeliveryStatus();
+   
+   protected String dispositionNotifyAddress;
+   protected String returnReceiptToAddress;
+   
    /**
-    * @return the sendAsync
+    * additional headers for your convenience
     */
-   public boolean isSendAsync() {
-      return this.sendAsync;
-   }
-
-   /**
-    * Set to true if you want to send the mail over a producer/consumer pattern
-    * from another thread.
-    * This is helpful to protect against blocking SMTP servers.
-    * @param sendAsync the sendAsync to set, defaults to false
-    */
-   public void setSendAsync(boolean sendAsync) {
-      this.sendAsync = sendAsync;
-   }
-
-   public void setMessageIdFileName(String name) {
-      messageIdFileName = name;
+   protected Map<String, String> attributes = new HashMap<>();
+   
+   protected EmailData() {
+      
    }
    
    /**
@@ -168,7 +203,7 @@ public class EmailData {
     */
    public EmailData(String recipient, String from, String subject,
          String content) {
-      setRecipients(recipient);	   
+      setRecipients(recipient);
       setFromAddress(from);
       this.subject = subject;
       this.content = content;
@@ -190,8 +225,8 @@ public class EmailData {
             this.recipients[i] = toInternetAddress(recipients[i]);
       }
       setFromAddress(from);
-      this.subject = subject;
-      this.content = content;
+      setSubject(subject);
+      setContent(content);
    }
 
    public EmailData(InternetAddress recipient, InternetAddress from, String subject) {
@@ -208,6 +243,69 @@ public class EmailData {
    }
    
    /**
+    * Human Read ACK RFC 8098 (updated MDN RFC)
+    * <p>
+    * "Disposition-Notification-To": "sender@example.com"
+    * <p>
+    * Requests a Message Disposition Notification (MDN) a.k.a. read receipt
+    * @return sender@example.com"
+    */
+   public String getDispositionNotifyAddress() {
+      return this.dispositionNotifyAddress;
+   }
+
+   public boolean hasDispositionNotifyAddress() {
+      String addr = getDispositionNotifyAddress();
+      return addr != null && addr.length() > 0;
+   }
+   
+   public void setDispositionNotifyAddress(String dispositionNotifyAddress) {
+      this.dispositionNotifyAddress = dispositionNotifyAddress;
+   }
+
+   /**
+    * "Return-Receipt-To", X-Confirm-Reading-To   Non-standard ACK
+    * @return sender@example.com"
+    */
+   public String getReturnReceiptToAddress() {
+      return this.returnReceiptToAddress;
+   }
+
+   public void setReturnReceiptToAddress(String returnReceiptToAddress) {
+      this.returnReceiptToAddress = returnReceiptToAddress;
+   }
+
+   public boolean hasReturnReceiptToAddress() {
+      String addr = getReturnReceiptToAddress();
+      return addr != null && addr.length() > 0;
+   }   
+
+   /**
+    * @return the sendAsync
+    */
+   public boolean isSendAsync() {
+      return this.sendAsync;
+   }
+
+   /**
+    * Set to true if you want to send the mail over a producer/consumer pattern
+    * from another thread.
+    * This is helpful to protect against blocking SMTP servers.
+    * @param sendAsync the sendAsync to set, defaults to false
+    */
+   public void setSendAsync(boolean sendAsync) {
+      this.sendAsync = sendAsync;
+   }
+
+   public void setMessageIdFileName(String name) {
+      messageIdFileName = name;
+   }
+
+   public String getMessageIdFileName() {
+      return this.messageIdFileName;
+   }
+   
+   /**
     * <pre>
     *  InternetAddress[] arr = InternetAddress.parse("team@xmlBlaster.org");
     *  arr[0].getAddress();  // "team@xmlBlaster.org"
@@ -220,9 +318,21 @@ public class EmailData {
     * </pre>
     * @param address e.g. "XmlBlaster Team <team@xmlBlaster.org>" or "team@xmlBlaster.org"
     */
-   private InternetAddress toInternetAddress(String address) throws IllegalArgumentException {
+   public static InternetAddress toInternetAddress(String address) throws IllegalArgumentException {
+      if (address == null || address.length() == 0) {
+         return null;
+      }
       try {
+         address = address.trim();
+         address = quotePersonalIfNeeded(address);
          boolean strict = false;
+         // address.toString() delivers:
+         // personal can be RFC 2047 encoded "=?UTF-8?Q?Kolonne_S=C3=BCd?=" which is "Kolonne Süd"
+         // =?: start of the encoding
+         // UTF-8
+         // Q: Quoted-Printable encoding
+         // ü: S=C3=BCd
+         // so use address.toUnicodeString()!
          InternetAddress[] arr = InternetAddress.parse(address, strict);
          if (arr == null || arr.length == 0 || arr[0] == null) {
             throw new IllegalArgumentException("Illegal email address '" + address + "'");
@@ -232,18 +342,75 @@ public class EmailData {
          throw new IllegalArgumentException("Illegal email address '" + address + "': " + e.toString());
       }
    }
+   
+   /**
+    * @param address 'Kolonne Süd <sued.kolonne1@example.com>'
+    * @return '"Kolonne Süd" <sued.kolonne1@example.com>'
+    */
+   public static String quotePersonalIfNeeded(String address) {
+       if (address == null) return null;
+       if (!address.contains("<")) {
+          return address;
+       }
 
-   private InternetAddress[] toInternetAddresses(String addresses) throws IllegalArgumentException {
-      if (addresses == null || addresses.length() == 0)
-         return new InternetAddress[0];
-	  // String sep = addresses.contains("\n") ? "\n" : ",";
-      // String[] arr = StringPairTokenizer.parseLine(addresses);
-	  String sep = ",";
-      String[] arr = StringPairTokenizer.toArray(addresses, sep);
-      InternetAddress[] ret = new InternetAddress[arr.length];
-      for (int i=0; i<arr.length; i++)
-         ret[i] = toInternetAddress(arr[i].trim());
-     return ret;
+       // regex to find the personal name before the email <...>
+       return address.replaceFirst("^([^\"<]+)\\s<", "\"$1\" <");
+   }
+
+   /**
+    * Allowed separators comma, semicolon, newline. Standard separator is comma ","
+    * @param inputCsv "XmlBlaster Team <alice@example.com>;bob@example.com , charlie@example.com; jack@example.com";
+    * @throws AddressException
+    */
+   public static InternetAddress[] toInternetAddresses(String inputCsv) throws IllegalArgumentException {
+       if (inputCsv == null || inputCsv.trim().isEmpty()) {
+           return new InternetAddress[0];
+       }
+
+       // Normalize all separators (comma, semicolon, newline) to comma
+       String normalized = inputCsv.replaceAll("[,;\\n]", ADDRESS_SEP);
+
+       String[] parts = normalized.split(ADDRESS_SEP);
+       List<InternetAddress> addresses = new ArrayList<>();
+
+       for (String part : parts) {
+           String trimmed = part.trim();
+           if (!trimmed.isEmpty()) {
+               addresses.add(toInternetAddress(trimmed));
+           }
+       }
+
+       return addresses.toArray(new InternetAddress[0]);
+   }
+   
+   public static String toAddressCsv(InternetAddress[] addr) {
+      if (addr == null || addr.length == 0) {
+         return "";
+      }
+      String csv = Arrays.stream(addr)
+         .map(InternetAddress::getAddress)
+         .collect(Collectors.joining(ADDRESS_SEP));
+      return csv;
+   }
+   
+   /**
+    * @param addr
+    * @return
+    */
+   public static String toAddressCsv(String[] addr) {
+       if (addr == null || addr.length == 0) {
+          return "";
+       }
+       return Arrays.stream(addr)
+          .map(a -> {
+              String trimmed = a.trim();
+            // Escape quote characters and wrap in quotes if needed
+              if (trimmed.contains("\"") || trimmed.contains(ADDRESS_SEP) || trimmed.contains(ADDRESS_SEP_TOLERANT)) {
+                trimmed = "\"" + trimmed.replace("\"", "\"\"") + "\"";
+            }
+            return trimmed;
+        })
+        .collect(Collectors.joining(ADDRESS_SEP));
    }
 
    public void addAttachment(AttachmentHolder attachmentHolder) {
@@ -254,6 +421,28 @@ public class EmailData {
 
    public void setAttachments(ArrayList<AttachmentHolder> attachmentHolders) {
       this.attachments = attachmentHolders;
+   }
+
+   public void setAttachments(AttachmentHolder[] attachmentHolders) {
+      this.attachments = new ArrayList<>(Arrays.asList(attachmentHolders));;
+   }
+
+   public AttachmentHolder addAttachment(String attachmentName, String attachmentContentType, byte[] content) {
+      if (content == null) { // || reportData.length == 0) {
+         return null;
+      }
+      AttachmentHolder ah = new AttachmentHolder(attachmentName, attachmentContentType, content);
+      addAttachment(ah);
+      return ah;
+   }
+
+   public AttachmentHolder addAttachment(String attachmentName, String attachmentContentType, String content) {
+      if (content == null) { // || reportData.length() == 0) {
+         return null;
+      }
+      AttachmentHolder ah = new AttachmentHolder(attachmentName, attachmentContentType, Constants.toUtf8Bytes(content));
+      addAttachment(ah);
+      return ah;
    }
 
    /**
@@ -315,14 +504,30 @@ public class EmailData {
       StringBuffer buf = new StringBuffer();
       AttachmentHolder[] atts = getAttachments();
       for (int j = 0; j < atts.length; j++) {
-         if (j > 0) buf.append(",");
+         if (j > 0) buf.append(","); // hmm, use ADDRESS_SEP=; ?
          buf.append(atts[j].getFileName());
       }
       return buf.toString();
    }
    
+   public boolean hasAttachments() {
+      return (this.attachments != null && this.attachments.size() > 0);
+   }
+
+   public void clearAttachments() {
+      this.attachments = null;
+   }
+
    public void setRecipients(String recipients) {
      this.recipients = toInternetAddresses(recipients);
+   }
+   
+   public void setRecipients(InternetAddress[] recipients) {
+     this.recipients = recipients;
+   }
+   
+   public InternetAddress[] getRecipients() {
+      return this.recipients;
    }
    
    /**
@@ -333,10 +538,14 @@ public class EmailData {
       if (this.recipients == null) return "";
       StringBuffer buf = new StringBuffer();
       for (int j = 0; j < this.recipients.length; j++) {
-         if (j > 0) buf.append(",");
-         buf.append(this.recipients[j]);
+         if (j > 0) buf.append(ADDRESS_SEP);
+         buf.append(this.recipients[j].toUnicodeString());
       }
       return buf.toString();
+   }
+   
+   public boolean hasRecipients() {
+      return this.recipients != null && this.recipients.length > 0;
    }
 
    /**
@@ -374,7 +583,7 @@ public class EmailData {
    public String[] getAllRecipients() {
       String[] ret = new String[this.recipients.length];
       for (int i=0; i<this.recipients.length; i++)
-         ret[i] = this.recipients[i].toString();
+         ret[i] = this.recipients[i].toUnicodeString();
       return ret;
    }
 
@@ -394,6 +603,10 @@ public class EmailData {
    public void setFromAddress(String address) {
       this.from = toInternetAddress(address); 
    }
+   
+   public void setFromAddress(InternetAddress address) {
+      this.from = address; 
+   }
 
    /**
     * @return The from of the message, never null
@@ -401,13 +614,17 @@ public class EmailData {
    public String getFrom() {
       return (this.from == null) ? "" : this.from.getAddress();
    }
+   
+   public boolean hasFrom() {
+      return this.from != null && this.from.getAddress() != null && this.from.getAddress().length() > 0;
+   }   
 
    /**
     * Convert this address into a RFC 822 / RFC 2047 encoded address. 
     * @return "XmlBlaster Team <info@xmlBlaster.org> 
     */
    public String getFromFull() {
-      return (this.from == null) ? "" : this.from.toString();
+      return (this.from == null) ? "" : this.from.toUnicodeString();
    }
 
    /**
@@ -422,15 +639,22 @@ public class EmailData {
    }
 
    public String getToAddressesStr() {
-	   if (this.recipients == null) {
-		   return "";
-	   }
-	   StringBuffer buf = new StringBuffer();
-	   for (int i=0; i<this.recipients.length; i++) {
-		   if (i>0) buf.append(";");
-		   buf.append(this.recipients[i].getAddress());
-	   }
-	   return buf.toString();
+      if (this.recipients == null) {
+         return "";
+      }
+      StringBuffer buf = new StringBuffer();
+      for (int i=0; i<this.recipients.length; i++) {
+         if (i>0) buf.append(ADDRESS_SEP);
+         buf.append(this.recipients[i].getAddress());
+      }
+      return buf.toString();
+   }
+   
+   public String getToAddressFirst() {
+      if (this.recipients == null || this.recipients.length == 0) {
+         return "";
+      }
+      return this.recipients[0].getAddress();
    }
 
    /**
@@ -438,6 +662,10 @@ public class EmailData {
     */
    public String getSubject() {
       return (this.subject == null) ? "" : this.subject;
+   }
+   
+   public boolean hasSubject() {
+      return (this.subject != null && this.subject.length() > 0);
    }
 
    /**
@@ -459,6 +687,14 @@ public class EmailData {
       return (this.content == null) ? "" : this.content;
    }
    
+   public boolean hasContent() {
+      return this.content != null && this.content.length() > 0;
+   }
+   
+   /**
+    * @param fileName "body.xml"
+    * @return
+    */
    public AttachmentHolder getAttachment(String fileName) {
       if (fileName == null) return null;
       AttachmentHolder[] arr = getAttachments();
@@ -473,7 +709,7 @@ public class EmailData {
     * @param readable If true '\0' are replaced by '*' 
     */
    public String toXml(boolean readable) {
-	   return toXml(readable, true);
+      return toXml(readable, true);
    }
    
    /**
@@ -492,23 +728,23 @@ public class EmailData {
       sb.append(offset).append("  <from>").append(XmlNotPortable.escape(getFrom())).append(
             "</from>");
       for (int i = 0; i < this.recipients.length; i++) {
-         sb.append(offset).append("  <to>").append(XmlNotPortable.escape(this.recipients[i].toString()))
+         sb.append(offset).append("  <to>").append(XmlNotPortable.escape(this.recipients[i].toUnicodeString()))
                .append("</to>");
       }
       InternetAddress[] replyTos = this.getReplyToAddresses();
       for (int i = 0; i < replyTos.length; i++) {
-         sb.append(offset).append("  <replyTo>").append(XmlNotPortable.escape(replyTos[i].toString()))
+         sb.append(offset).append("  <replyTo>").append(XmlNotPortable.escape(replyTos[i].toUnicodeString()))
                 .append("</replyTo>");
       }
       if (this.recipients.length == 0) {
          sb.append(offset).append("  <to></to>");
       }
       for (int i = 0; this.cc!=null && i < this.cc.length; i++) {
-         sb.append(offset).append("  <cc>").append(XmlNotPortable.escape(this.cc[i].toString()))
+         sb.append(offset).append("  <cc>").append(XmlNotPortable.escape(this.cc[i].toUnicodeString()))
                .append("</cc>");
       }
       for (int i = 0; this.bcc!=null && i < this.bcc.length; i++) {
-         sb.append(offset).append("  <bcc>").append(XmlNotPortable.escape(this.bcc[i].toString()))
+         sb.append(offset).append("  <bcc>").append(XmlNotPortable.escape(this.bcc[i].toUnicodeString()))
                .append("</bcc>");
       }
       sb.append(offset).append("  <subject>").append(XmlNotPortable.escape(getSubject()))
@@ -516,7 +752,7 @@ public class EmailData {
       if (this.content != null && this.content.length() > 0) {
          String con = this.content;
          /*
-         if (this.content instanceof javax.mail.internet.MimeMultipart) {
+         if (this.content instanceof jakarta.mail.internet.MimeMultipart) {
             MimeMultipart part = (MimeMultipart)this.content;
             if (part.getCount() > 0)
                con = part.getBodyPart(0).getContent();
@@ -603,13 +839,13 @@ public class EmailData {
          }
          start = startTmp;
          if (sb.length() > 0) {
-        	if (sb.indexOf(",") != -1) {
-        		String[] arr = StringPairTokenizer.toArray(sb.toString(), ",");
-        		for (int i=0; i<arr.length; i++)
-        			toList.add(arr[i].trim());
-        	}
-        	else
-        		toList.add(sb.toString());
+           if (sb.indexOf(",") != -1) {
+              String[] arr = StringPairTokenizer.toArray(sb.toString(), ",");
+              for (int i=0; i<arr.length; i++)
+                 toList.add(arr[i].trim());
+           }
+           else
+              toList.add(sb.toString());
          }
       }
       String[] recipients = (String[]) toList
@@ -785,6 +1021,47 @@ public class EmailData {
    }
    
    /**
+    * @return ISO UTC
+    */
+   public String getExpires() {
+      if (getExpiryTime() == null) {
+         return "";
+      }
+      return IsoDateParser.getUTCTimestampT(getExpiryTime());
+   }
+   
+   public boolean hasExpires() {
+      return this.expiryTime != null;
+   }
+
+   /**
+    * @param isoUtc absolute timestamp like "2025-07-12T12:45:16.0Z" or delta milliseconds like "+3600000"
+    */
+   public void setExpires(String isoUtc) {
+      if (isoUtc == null || isoUtc.length() == 0) {
+         setExpiryTime(null);
+         return;
+      }
+      
+      try {
+        Timestamp ts = null;
+        Date now = new Date();
+        if (isoUtc.indexOf("+") == 0) {
+           // "expires" delta time from now "+3600000"
+           ts = new Timestamp(Long.valueOf(isoUtc.substring(1)).longValue() + now.getTime());
+        } else {
+           // absolute time "2011-12-20 16:40:12"
+           // ts = Timestamp.valueOf(isoUtc);
+           ts = new Timestamp(IsoDateParser.parse(isoUtc).getTime());
+        }
+        setExpiryTime(ts);
+     }
+     catch (Throwable e) {
+        log.warning("Ignoring expires setting '" + isoUtc + "':" + e.toString());
+     }
+   }
+
+   /**
     * If any of the params is null no markup for this param is added. 
     * If any of the param is empty "", an empty markup is added 
     * @param methodName Can be null
@@ -816,7 +1093,7 @@ public class EmailData {
             + ((this.expiryTime != null) ? (" " + EXPIRES_HEADER_RFC2156 + ":" + MailUtil.dateTime(this.expiryTime)) : "")
             + " attachments:" + getFileNameList();
    }
-
+   
    public void setContent(String content) {
       this.content = content;
    }
@@ -827,6 +1104,20 @@ public class EmailData {
    public InternetAddress[] getBcc() {
       return (this.bcc==null) ? new InternetAddress[0] : this.bcc;
    }
+   
+   public boolean hasBcc() {
+      return this.bcc != null && this.bcc.length > 0;
+   }
+   
+   public String getBccCsv() {
+      if (this.bcc == null || this.bcc.length == 0) {
+         return "";
+      }
+      String bccEmails = Arrays.stream(this.bcc)
+       .map(InternetAddress::getAddress)
+       .collect(Collectors.joining(ADDRESS_SEP));
+      return bccEmails;
+   }   
 
    /**
     * @param bcc The bcc to set.
@@ -838,12 +1129,30 @@ public class EmailData {
       //for (int i=0; i<bccs.length; i++)
       //   this.bcc[i] = toInternetAddress(bccs[i]);
    }
+   
+   public void setBcc(InternetAddress[] bcc) {
+      this.bcc = bcc;
+   }
 
    /**
     * @return Returns the cc array, is never null
     */
    public InternetAddress[] getCc() {
       return (this.cc==null) ? new InternetAddress[0] : this.cc;
+   }
+   
+   public boolean hasCc() {
+      return this.cc != null && this.cc.length > 0;
+   }
+   
+   public String getCcCsv() {
+      if (this.cc == null || this.cc.length == 0) {
+         return "";
+      }
+      String ccEmails = Arrays.stream(this.cc)
+       .map(InternetAddress::getAddress)
+       .collect(Collectors.joining(ADDRESS_SEP));
+      return ccEmails;
    }
 
    /**
@@ -855,6 +1164,10 @@ public class EmailData {
       //this.cc = new InternetAddress[ccs.length];
       //for (int i=0; i<ccs.length; i++)
       //   this.cc[i] = toInternetAddress(ccs[i]);
+   }
+   
+   public void setCc(InternetAddress[] cc) {
+      this.cc = cc;
    }
 
    /**
@@ -949,31 +1262,35 @@ public class EmailData {
    }
    
    public boolean hasReplyTo() {
-	  return this.replyTo != null && this.replyTo.length > 0;
+     return this.replyTo != null && this.replyTo.length > 0;
    }
    
    /**
     * @return never null
     */
    public InternetAddress[] getReplyToAddresses() {
-	   if (this.replyTo == null)
-		   return new InternetAddress[0];
-	   return this.replyTo;
+      if (this.replyTo == null)
+         return new InternetAddress[0];
+      return this.replyTo;
+   }
+   
+   public String getReplyToAddressCsv() {
+      return Arrays.stream(getReplyToAddresses())
+         .map(addr -> addr.getAddress())
+         .collect(Collectors.joining(ADDRESS_SEP));
    }
 
-   public void setReplyTo(String replyTo) {
-      if (replyTo == null || replyTo.length() == 0) {
-         this.replyTo = new InternetAddress[0];
-          return;
-      }
-      if (replyTo.contains(";")) {
-         setReplyTo(replyTo.split(";"));
-      }
-      else if (replyTo.contains(",")) {
-         setReplyTo(replyTo.split(","));
-      }
-      else
-         setReplyTo(new String[] {replyTo});
+   /**
+    * @return "Jacky <myself@example.com>"
+    */
+   public String getReplyToFull() {
+      return Arrays.stream(getReplyToAddresses())
+         .map(addr -> addr.toUnicodeString())
+         .collect(Collectors.joining(ADDRESS_SEP));
+   }
+
+   public void setReplyTo(String replyToCsv) {
+      setReplyTo(toInternetAddresses(replyToCsv));
    }
    
    public void setReplyTo(String[] replyTo) {
@@ -1049,8 +1366,35 @@ public class EmailData {
      else
         this.contentType = null;
    }
+   
+   public boolean isHtml() {
+      if (this.contentType == null) {
+          return true;
+      }
+      return this.contentType.startsWith(CONTENTTYPE_HTML);
+   }
+   
+   public String getContentFormatted(boolean mixture, boolean replaceFormattingTags) {
+      if (isHtml()) {
+         String content = toXhtmlEmailBody(getContent(), mixture);
+         return content;
+      }
+      String content = xhtmlToAscii(getContent(), replaceFormattingTags);
+      return content;
+   }
+   
+   public String getContentToXhtml(boolean mixture) {
+       String content = toXhtmlEmailBody(getContent(), mixture);
+       return content;
+   }
+
+   public String getContentToAscii(boolean replaceFormattingTags) {
+      String content = xhtmlToAscii(getContent(), replaceFormattingTags);
+      return content;
+   }
 
    /**
+    * mimeType
     * @return never null, eg "text/plain" or "text/html; charset=utf-8"
     */
    public String getContentType() {
@@ -1060,4 +1404,161 @@ public class EmailData {
    public void setContentType(String contentType) {
       this.contentType = contentType;
    }
+   
+   public String getHeaderConversationId() {
+      return this.headerConversationId == null ? "" : this.headerConversationId;
+   }
+
+   public boolean hasHeaderConversationId() {
+      return this.headerConversationId != null && this.headerConversationId.length() > 0;
+   }
+   
+   public void setHeaderConversationId(String headerConversationId) {
+      this.headerConversationId = headerConversationId == null ? null : headerConversationId.trim();
+   }
+
+   public void setMailDeliveryStatus(MailDeliveryStatus mailDeliveryStatus) {
+      if (mailDeliveryStatus == null) {
+         this.mailDeliveryStatus = new MailDeliveryStatus();
+         return;
+      }
+      this.mailDeliveryStatus = mailDeliveryStatus;
+   }
+
+   public MailDeliveryStatus getMailDeliveryStatus() {
+      return this.mailDeliveryStatus;
+   }
+   
+   public boolean isOk() {
+       boolean ok = this.mailDeliveryStatus.isOk();
+       return !this.isError();
+   }
+
+   public boolean isError() {
+       return this.mailDeliveryStatus.isError();
+   }
+   
+   public void addAttribute(String key, String value) {
+       attributes.put(key, value);
+   }
+
+   public String getAttribute(String key) {
+       return attributes.get(key);
+   }
+   
+   public String removeAttribute(String key) {
+       return attributes.remove(key);
+   }
+   
+   public String getAttribute(String key, String defaultValue) {
+       String value = attributes.get(key);
+       if (value == null) {
+          return defaultValue;
+       }
+       return value;
+   }
+
+   public boolean hasAttribute(String key) {
+       String val = attributes.get(key);
+       return val != null && !val.isEmpty();
+   }
+   
+   public void clearAttributes() {
+       this.attributes.clear();
+   }   
+
+   /**
+    * @return unmodifiableMap
+    */
+   public Map<String, String> getAllAttributes() {
+       return Collections.unmodifiableMap(attributes);
+   }
+   
+   public void setAttributes(Map<String, String> attributes) {
+      if (attributes != null) {
+         this.attributes = attributes;
+      }
+   }
+
+   /**
+    * Assumes pure ascii, use \n, <p> etc but avoid <br /> as it may result in many new lines (both \n + <br />)
+    * @param asciiText
+    */
+   public static String toXhtmlEmailBody(String asciiText, boolean mixture) {
+       if (asciiText == null || asciiText.trim().length() == 0) {
+             return "";
+       }
+
+       // Escape basic HTML special characters
+       String escaped = asciiText;
+       
+       if (!mixture) {
+          escaped = asciiText
+               .replace("&", "&amp;")
+               .replace("<", "&lt;")
+               .replace(">", "&gt;");
+       }
+
+       // Replace line breaks with XHTML <br />
+       String xhtml = escaped.replace("\n", "<br />\n");
+
+       // Optionally wrap in <body> or <div> for completeness
+       return "<div>" + xhtml + "</div>";
+   }
+   
+   public static String xhtmlToAscii(String html, boolean replaceFormattingTags) {
+         if (html == null) return "";
+
+          html = html.trim();
+          
+          // Remove DOCTYPE
+          html = html.replaceAll("(?is)<!DOCTYPE[^>]*>", "").trim();
+
+          // Extract content inside <body>...</body>
+          Matcher bodyMatcher = Pattern.compile("(?is)<body[^>]*>(.*?)</body>").matcher(html);
+          if (bodyMatcher.find()) {
+              html = bodyMatcher.group(1);
+          }
+
+          // Remove all line breaks and normalize whitespaces
+          html = html.replaceAll("[\\n\\r]+", ""); // Replace line breaks with space
+          html = html.replaceAll("\\s{2,}", "").trim(); // Collapse multiple spaces
+
+          // Strip outermost <div> if present
+          if (html.matches("(?is)^<div[^>]*>.*</div>$")) {
+              html = html.replaceAll("(?is)^<div[^>]*>", "").replaceAll("(?is)</div>$", "");
+          }
+
+          // Replace <br>, <br/>, <br /> with newlines
+          String text = html.replaceAll("(?i)<br\\s*/?>", "\n");
+
+          if (replaceFormattingTags) {
+              // Replace <p> or <div> with double newlines
+              text = text.replaceAll("(?i)</?(p|div)[^>]*>", "\n\n");
+
+              // Remove all remaining HTML tags
+              text = text.replaceAll("<[^>]+>", "");
+          }
+
+          // Decode basic HTML entities
+          text = unescapeHtmlEntities(text);
+
+          // Collapse excessive newlines to at most 2
+          text = text.replaceAll("\\n{3,}", "\n\n");
+
+          return text.trim();
+   }
+   
+   public static String unescapeHtmlEntities(String input) {
+       if (input == null) return null;
+
+       return input
+           .replace("&lt;", "<")
+           .replace("&gt;", ">")
+           .replace("&amp;", "&")
+           .replace("&quot;", "\"")
+           .replace("&#39;", "'")
+           .replace("&nbsp;", " ");
+   }
+   
 }

@@ -314,6 +314,14 @@ public class ReferenceEntry extends MsgQueueEntry
       return msgUnitWrapper.getMsgUnit();
    }
 
+   public void setMsgUnit(MsgUnit msgUnit) throws XmlBlasterException {
+      MsgUnitWrapper msgUnitWrapper = getMsgUnitWrapper();
+      if (msgUnitWrapper == null) {
+         throw new XmlBlasterException(glob, ErrorCode.INTERNAL_UNKNOWN, ME, "Message " + getUniqueId() + " not found");
+      }
+      msgUnitWrapper.setMsgUnit(msgUnit);
+   }
+
    public void setMsgUnitWrapper(MsgUnitWrapper msgUnitWrapper) throws XmlBlasterException {
       if (msgUnitWrapper == null)
          throw new XmlBlasterException(glob, ErrorCode.INTERNAL_ILLEGALARGUMENT, ME, "Given msgUnitWrapper is null");
@@ -386,7 +394,7 @@ public class ReferenceEntry extends MsgQueueEntry
     * The embedded object for this implementing class is an Object[2]
     */
    public Object getEmbeddedObject() {
-      Object[] obj = { this.keyOid, new Long(this.msgUnitWrapperUniqueId) };
+      Object[] obj = { this.keyOid, Long.valueOf(this.msgUnitWrapperUniqueId) };
       return obj;
    }
 

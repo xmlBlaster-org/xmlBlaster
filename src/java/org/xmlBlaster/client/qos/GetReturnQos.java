@@ -15,6 +15,7 @@ import org.xmlBlaster.util.cluster.RouteInfo;
 import org.xmlBlaster.util.def.PriorityEnum;
 import org.xmlBlaster.util.qos.MsgQosData;
 import org.xmlBlaster.util.qos.ClientProperty;
+import org.xmlBlaster.util.qos.I_MsgQosFactory;
 import org.xmlBlaster.util.def.MethodName;
 import java.util.Map;
 
@@ -62,8 +63,8 @@ public final class GetReturnQos
    /**
     * Constructs the specialized quality of service object for a get() call.
     */
-   public GetReturnQos(Global glob, String xmlQos) throws XmlBlasterException {
-      this(glob, glob.getMsgQosFactory().readObject(xmlQos));
+   public GetReturnQos(Global glob, String serailData) throws XmlBlasterException {
+      this(glob, I_MsgQosFactory.parse(glob, serailData));
    }
 
    /**
@@ -279,25 +280,25 @@ public final class GetReturnQos
    }
    
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
-    * @return internal state of the RequestBroker as a XML ASCII string
+    * @return internal state of the RequestBroker as a XML/JSON ASCII string
     */
-   public String toXml() {
-      return toXml((String)null);
+   public String serialize() {
+      return serialize((String)null);
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
-    * @param extraOffset indenting of tags for nice output
-    * @return internal state of the RequestBroker as a XML ASCII string
+    * @param extraOffset indenting of tags for nice output (no effect on JSON)
+    * @return internal state of the RequestBroker as a XML/JSON ASCII string
     */
-   public String toXml(String extraOffset) {
-      return this.msgQosData.toXml(extraOffset);
+   public String serialize(String extraOffset) {
+      return this.msgQosData.serialize(extraOffset);
    }
 
    public String toString() {
-      return toXml(null);
+      return serialize(null);
    }
 }

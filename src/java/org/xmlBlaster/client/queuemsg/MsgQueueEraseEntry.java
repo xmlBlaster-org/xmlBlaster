@@ -133,7 +133,7 @@ public final class MsgQueueEraseEntry extends MsgQueueEntry
     * Object[1] = key.toXml()
     */
    public Object getEmbeddedObject() {
-      Object[] obj = { this.eraseQos.toXml(), this.eraseKey.toXml() };
+      Object[] obj = { this.eraseQos.serialize(), this.eraseKey.toXml() };
       return obj;
    }
 
@@ -150,7 +150,7 @@ public final class MsgQueueEraseEntry extends MsgQueueEntry
 
    public final void embeddedObjectToXml(java.io.OutputStream out, java.util.Properties props) throws java.io.IOException {
       out.write(this.eraseKey.toXml().getBytes());
-      out.write(this.eraseQos.toXml(props).getBytes());
+      out.write(this.eraseQos.serialize(props).getBytes());
    }
 
    /**

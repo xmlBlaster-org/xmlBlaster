@@ -25,6 +25,7 @@ import org.xml.sax.*;
  *   &lt;meta>false&lt;/meta>         &lt;!-- Don't send me the xmlKey meta data on updates -->
  *   &lt;content>false&lt;/content>   &lt;!-- Don't send me the content data on updates (notify only) -->
  *   &lt;multiSubscribe>false&lt;/multiSubscribe> &lt;!-- Ignore a second subscribe on same oid or XPATH -->
+ *   &lt;subIdGeneratedIncludeClusterNodeId>false&lt;/subIdGeneratedIncludeClusterNodeId> &lt;!-- Don't add /node/myClusterNodeId to subId -->
  *   &lt;local>false&lt;/local>       &lt;!-- Inhibit the delivery of messages to myself if i have published it -->
  *   &lt;initialUpdate>false&lt;/initialUpdate> <!-- don't send an initial message after subscribe -->
  *   &lt;updateOneway>false&lt;/updateOneway> <!-- use the acknowledged update() or updateOneway() for callbacks -->
@@ -77,7 +78,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
    /**
     * Parses the given xml Qos and returns a QueryQosData holding the data. 
     * Parsing of update() and publish() QoS is supported here.
-    * @param the XML based ASCII string
+    * @param xmlQos the <b>XML</b> based ASCII string
     */
    public synchronized QueryQosData readObject(String xmlQos) throws XmlBlasterException {
       if (xmlQos == null) {
@@ -121,7 +122,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
             return;
 //       this.inErase = true;
          if (attrs != null) {
-            queryQosData.setForceDestroy(new Boolean(attrs.getValue("forceDestroy")).booleanValue());
+            queryQosData.setForceDestroy(Boolean.valueOf(attrs.getValue("forceDestroy")).booleanValue());
          }
          return;
       }
@@ -167,6 +168,19 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
          }
          return;
       }
+      
+      if (name.equalsIgnoreCase("subIdGeneratedIncludeClusterNodeId")) {
+          if (!inQos)
+             return;
+          queryQosData.setSubIdGeneratedIncludeClusterNodeId(true);
+          if (attrs != null) {
+             int len = attrs.getLength();
+             for (int i = 0; i < len; i++) {
+                log.warning("Ignoring sent <subIdGeneratedIncludeClusterNodeId> attribute " + attrs.getQName(i) + "=" + attrs.getValue(i).trim());
+             }
+          }
+          return;
+       }
 
       if (name.equalsIgnoreCase("local")) {
          if (!inQos)
@@ -326,7 +340,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inMeta = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantMeta(new Boolean(tmp).booleanValue());
+            queryQosData.setWantMeta(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -335,7 +349,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inContent = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantContent(new Boolean(tmp).booleanValue());
+            queryQosData.setWantContent(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -344,16 +358,24 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inMultiSubscribe = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setMultiSubscribe(new Boolean(tmp).booleanValue());
+            queryQosData.setMultiSubscribe(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
+      
+      if (name.equalsIgnoreCase("subIdGeneratedIncludeClusterNodeId")) {
+          String tmp = character.toString().trim();
+          if (tmp.length() > 0)
+             queryQosData.setSubIdGeneratedIncludeClusterNodeId(Boolean.valueOf(tmp).booleanValue());
+          character.setLength(0);
+          return;
+       }
 
       if (name.equalsIgnoreCase("local")) {
 //       this.inLocal = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantLocal(new Boolean(tmp).booleanValue());
+            queryQosData.setWantLocal(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -362,7 +384,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inInitialUpdate = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantInitialUpdate(new Boolean(tmp).booleanValue());
+            queryQosData.setWantInitialUpdate(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -371,7 +393,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inUpdateOneway = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantUpdateOneway(new Boolean(tmp).booleanValue());
+            queryQosData.setWantUpdateOneway(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -380,7 +402,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inNotify = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setWantNotify(new Boolean(tmp).booleanValue());
+            queryQosData.setWantNotify(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -427,7 +449,7 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
 //       this.inIsPersistent = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            queryQosData.setPersistent(new Boolean(tmp).booleanValue());
+            queryQosData.setPersistent(Boolean.valueOf(tmp).booleanValue());
          // if (log.isLoggable(Level.FINE)) log.trace(ME, "Found persistent = " + msgQosData.isPersistent());
          character.setLength(0);
          return;
@@ -478,6 +500,13 @@ public class QueryQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implement
             sb.append(offset).append(" <multiSubscribe/>");
          else
             sb.append(offset).append(" <multiSubscribe>false</multiSubscribe>");
+      }
+      
+      if (queryQosData.getSubIdGeneratedIncludeClusterNodeId().isModified()) {
+         if (queryQosData.isSubIdGeneratedIncludeClusterNodeId())
+            sb.append(offset).append(" <subIdGeneratedIncludeClusterNodeId/>");
+         else
+            sb.append(offset).append(" <subIdGeneratedIncludeClusterNodeId>false</subIdGeneratedIncludeClusterNodeId>");
       }
 
       if (queryQosData.getLocalProp().isModified()) {

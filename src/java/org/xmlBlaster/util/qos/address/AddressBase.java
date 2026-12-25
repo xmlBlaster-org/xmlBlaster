@@ -6,6 +6,7 @@ Comment:   Holding connect address and callback address string including protoco
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.qos.address;
 
+import java.io.IOException;
 import java.util.Iterator;
 import java.util.Properties;
 import java.util.logging.Level;
@@ -25,6 +26,10 @@ import org.xmlBlaster.util.property.PropInt;
 import org.xmlBlaster.util.property.PropLong;
 import org.xmlBlaster.util.property.PropString;
 import org.xmlBlaster.util.qos.ClientProperty;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 
 
 /**
@@ -928,7 +933,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(i).equalsIgnoreCase("bootstrapPort") ) {
                   String ll = attrs.getValue(i).trim();
                   try {
-                     setBootstrapPort(new Integer(ll).intValue());
+                     setBootstrapPort(Integer.valueOf(ll).intValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <" + rootTag + " bootstrapPort='" + ll + "'>, expected an integer number.");
                   }
@@ -936,7 +941,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(i).equalsIgnoreCase("port") ) {  // deprecated -> use bootstrapPort
                   String ll = attrs.getValue(i).trim();
                   try {
-                     setBootstrapPort(new Integer(ll).intValue());
+                     setBootstrapPort(Integer.valueOf(ll).intValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <" + rootTag + " port='" + ll + "'>, expected an integer number.");
                   }
@@ -947,7 +952,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(i).equalsIgnoreCase("pingInterval") ) {
                   String ll = attrs.getValue(i).trim();
                   try {
-                     setPingInterval(new Long(ll).longValue());
+                     setPingInterval(Long.valueOf(ll).longValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <" + rootTag + " pingInterval='" + ll + "'>, expected a long in milliseconds.");
                   }
@@ -955,7 +960,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(i).equalsIgnoreCase("retries") ) {
                   String ll = attrs.getValue(i).trim();
                   try {
-                     setRetries(new Integer(ll).intValue());
+                     setRetries(Integer.valueOf(ll).intValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <" + rootTag + " retries='" + ll + "'>, expected an integer number.");
                   }
@@ -963,25 +968,25 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(i).equalsIgnoreCase("delay") ) {
                   String ll = attrs.getValue(i).trim();
                   try {
-                     setDelay(new Long(ll).longValue());
+                     setDelay(Long.valueOf(ll).longValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <" + rootTag + " delay='" + ll + "'>, expected a long in milliseconds.");
                   }
                }
                else if( attrs.getQName(i).equalsIgnoreCase("oneway") ) {
-                  setOneway(new Boolean(attrs.getValue(i).trim()).booleanValue());
+                  setOneway(Boolean.valueOf(attrs.getValue(i).trim()).booleanValue());
                }
                else if( attrs.getQName(i).equalsIgnoreCase("dispatcherActive") ) {
-                  setDispatcherActive(new Boolean(attrs.getValue(i).trim()).booleanValue());
+                  setDispatcherActive(Boolean.valueOf(attrs.getValue(i).trim()).booleanValue());
                }
                else if( attrs.getQName(i).equalsIgnoreCase("useForSubjectQueue") ) {
-                  this.useForSubjectQueue.setValue(new Boolean(attrs.getValue(i).trim()).booleanValue());
+                  this.useForSubjectQueue.setValue(Boolean.valueOf(attrs.getValue(i).trim()).booleanValue());
                }
                else if( attrs.getQName(i).equalsIgnoreCase("dispatchPlugin") ) {
                   this.dispatchPlugin.setValue(attrs.getValue(i).trim());
                }
                else if( attrs.getQName(i).equalsIgnoreCase("stallOnPingTimeout") ) {
-                  this.stallOnPingTimeout.setValue(new Boolean(attrs.getValue(i).trim()).booleanValue());
+                  this.stallOnPingTimeout.setValue(Boolean.valueOf(attrs.getValue(i).trim()).booleanValue());
                }
                else {
                   log.severe("Ignoring unknown attribute " + attrs.getQName(i) + " in " + rootTag + " section.");
@@ -1006,7 +1011,7 @@ public abstract class AddressBase implements Cloneable
                if (attrs.getQName(ii).equalsIgnoreCase("collectTime")) {
                   String ll = attrs.getValue(ii).trim();
                   try {
-                     setCollectTime(new Long(ll).longValue());
+                     setCollectTime(Long.valueOf(ll).longValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <burstMode collectTime='" + ll + "'>, expected a long in milliseconds, burst mode is switched off sync messages.");
                   }
@@ -1014,7 +1019,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(ii).equalsIgnoreCase("maxEntries") ) {
                   String ll = attrs.getValue(ii).trim();
                   try {
-                     setBurstModeMaxEntries(new Integer(ll).intValue());
+                     setBurstModeMaxEntries(Integer.valueOf(ll).intValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <burstMode maxEntries='" + ll + "'>, expected an integer number.");
                   }
@@ -1022,7 +1027,7 @@ public abstract class AddressBase implements Cloneable
                else if( attrs.getQName(ii).equalsIgnoreCase("maxBytes") ) {
                   String ll = attrs.getValue(ii).trim();
                   try {
-                     setBurstModeMaxBytes(new Long(ll).longValue());
+                     setBurstModeMaxBytes(Long.valueOf(ll).longValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <burstMode maxBytes='" + ll + "'>, expected a long in bytes.");
                   }
@@ -1045,7 +1050,7 @@ public abstract class AddressBase implements Cloneable
                else if (attrs.getQName(ii).equalsIgnoreCase("minSize")) {
                   String ll = attrs.getValue(ii).trim();
                   try {
-                     setMinSize(new Long(ll).longValue());
+                     setMinSize(Long.valueOf(ll).longValue());
                   } catch (NumberFormatException e) {
                      log.severe("Wrong format of <compress minSize='" + ll + "'>, expected a long in bytes, compress is switched off.");
                   }
@@ -1083,13 +1088,15 @@ public abstract class AddressBase implements Cloneable
       else if (name.equalsIgnoreCase("ptp")) {
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            setPtpAllowed(new Boolean(tmp).booleanValue());
+            setPtpAllowed(Boolean.valueOf(tmp).booleanValue());
          return;
       }
 
       character.setLength(0);
    }
 
+   
+   
    /**
     * Dump state of this object into a XML ASCII string.
     */
@@ -1168,12 +1175,281 @@ public abstract class AddressBase implements Cloneable
          while (it.hasNext()) {
             Object obj = it.next();
             EncodableData cp = (EncodableData)obj;
+            
             sb.append(cp.toXml(offset+" ", ClientProperty.ATTRIBUTE_TAG));
          }
       }
       sb.append(offset).append("</").append(rootTag).append(">");
 
       return sb.toString();
+   }
+   
+   public void parseJson(JsonParser parser) throws IOException {
+      if (parser.currentToken() != JsonToken.START_OBJECT) {
+          throw new IOException("Expected START_OBJECT for " + rootTag);
+      }
+
+      while (parser.nextToken() != JsonToken.END_OBJECT) {
+          String fieldName = parser.currentName();
+          parser.nextToken(); // move to value
+
+          try {
+              switch (fieldName) {
+
+                  case "type":
+                      setType(parser.getValueAsString().trim());
+                      break;
+
+                  case "version":
+                      setVersion(parser.getValueAsString().trim());
+                      break;
+
+                  case "bootstrapHostname":
+                  case "hostname": // deprecated, map to bootstrapHostname
+                      setBootstrapHostname(parser.getValueAsString().trim());
+                      break;
+
+                  case "bootstrapPort":
+                  case "port": // deprecated, map to bootstrapPort
+                      try {
+                          setBootstrapPort(parser.getIntValue());
+                      } catch (NumberFormatException e) {
+                          log.severe("Wrong format of <" + rootTag + " " + fieldName
+                                  + ">, expected integer.");
+                      }
+                      break;
+
+                  case "sessionId":
+                      setSecretSessionId(parser.getValueAsString().trim());
+                      break;
+
+                  case "pingInterval":
+                      try {
+                          setPingInterval(parser.getLongValue());
+                      } catch (NumberFormatException e) {
+                          log.severe("Wrong format of <" + rootTag + " pingInterval>, expected long.");
+                      }
+                      break;
+
+                  case "retries":
+                      try {
+                          setRetries(parser.getIntValue());
+                      } catch (NumberFormatException e) {
+                          log.severe("Wrong format of <" + rootTag + " retries>, expected integer.");
+                      }
+                      break;
+
+                  case "delay":
+                      try {
+                          setDelay(parser.getLongValue());
+                      } catch (NumberFormatException e) {
+                          log.severe("Wrong format of <" + rootTag + " delay>, expected long.");
+                      }
+                      break;
+
+                  case "oneway":
+                      setOneway(parser.getValueAsBoolean());
+                      break;
+
+                  case "dispatcherActive":
+                      setDispatcherActive(parser.getValueAsBoolean());
+                      break;
+
+                  case "useForSubjectQueue":
+                      this.useForSubjectQueue.setValue(parser.getValueAsBoolean());
+                      break;
+
+                  case "dispatchPlugin":
+                      this.dispatchPlugin.setValue(parser.getValueAsString().trim());
+                      break;
+
+                  case "stallOnPingTimeout":
+                      this.stallOnPingTimeout.setValue(parser.getValueAsBoolean());
+                      break;
+
+                  case "rawAddress":
+                      setRawAddress(parser.getValueAsString().trim());
+                      break;
+
+                  case "burstMode":
+                      if (parser.currentToken() == JsonToken.START_OBJECT) {
+                          while (parser.nextToken() != JsonToken.END_OBJECT) {
+                              String burstField = parser.currentName();
+                              parser.nextToken();
+                              try {
+                                  switch (burstField) {
+                                      case "collectTime":
+                                          setCollectTime(parser.getLongValue());
+                                          break;
+                                      case "maxEntries":
+                                          setBurstModeMaxEntries(parser.getIntValue());
+                                          break;
+                                      case "maxBytes":
+                                          setBurstModeMaxBytes(parser.getLongValue());
+                                          break;
+                                      default:
+                                          log.warning("Unknown burstMode field: " + burstField);
+                                          parser.skipChildren();
+                                  }
+                              } catch (Exception e) {
+                                  log.severe("Error parsing burstMode field '" + burstField + "': " + e.getMessage());
+                                  parser.skipChildren();
+                              }
+                          }
+                      } else {
+                          parser.skipChildren();
+                      }
+                      break;
+
+                  case "compress":
+                      if (parser.currentToken() == JsonToken.START_OBJECT) {
+                          while (parser.nextToken() != JsonToken.END_OBJECT) {
+                              String compressField = parser.currentName();
+                              parser.nextToken();
+                              try {
+                                  switch (compressField) {
+                                      case "type":
+                                          setCompressType(parser.getValueAsString().trim());
+                                          break;
+                                      case "minSize":
+                                          setMinSize(parser.getLongValue());
+                                          break;
+                                      default:
+                                          log.warning("Unknown compress field: " + compressField);
+                                          parser.skipChildren();
+                                  }
+                              } catch (Exception e) {
+                                  log.severe("Error parsing compress field '" + compressField + "': " + e.getMessage());
+                                  parser.skipChildren();
+                              }
+                          }
+                      } else {
+                          parser.skipChildren();
+                      }
+                      break;
+
+                  case "ptp":
+                      setPtpAllowed(parser.getValueAsBoolean());
+                      break;
+
+                   case "pluginAttributes":
+                      if (parser.currentToken() != JsonToken.START_ARRAY) {
+                         log.warning("Expected START_ARRAY for 'pluginAttributes', got: " + parser.currentToken());
+                         parser.skipChildren();
+                         break;
+                      }
+                      // Loop through array elements
+                      while (parser.nextToken() != JsonToken.END_ARRAY) {
+                              ClientProperty cp = ClientProperty.parseCompactClientProperties(glob, parser);
+                              addClientProperty(cp);
+                      }
+                      break;
+                      
+                  default:
+                      log.warning("Ignoring unknown JSON field '" + fieldName + "' in " + rootTag);
+                      parser.skipChildren();
+              }
+          } catch (Exception e) {
+              log.severe("Error parsing JSON field '" + fieldName + "' in <" + rootTag + ">: " + e.getMessage());
+              parser.skipChildren();
+          }
+      }
+  }
+   
+   /**
+    * Turns a AdressBase into JSON
+    * 
+    * @param gen this is where the JSON will be produced into
+    * @throws IOException
+    */
+   public void toJson(JsonGenerator gen) throws IOException {
+      gen.writeObjectFieldStart(rootTag); // e.g. rootTag: "address, callback, addressServer?"
+
+      gen.writeStringField("type", getType());
+
+      if (this.version.isModified()) {
+          gen.writeStringField("version", getVersion());
+      }
+      if (this.bootstrapHostname.isModified()) {
+          gen.writeStringField("bootstrapHostname", getBootstrapHostname());
+      }
+      if (this.bootstrapPort.isModified()) {
+          gen.writeNumberField("bootstrapPort", getBootstrapPort());
+      }
+      if (this.sessionId.isModified()) {
+          gen.writeStringField("sessionId", getSecretSessionId());
+      }
+      if (this.pingInterval.isModified()) {
+          gen.writeNumberField("pingInterval", getPingInterval());
+      }
+      if (this.retries.isModified()) {
+          gen.writeNumberField("retries", getRetries());
+      }
+      if (this.delay.isModified()) {
+          gen.writeNumberField("delay", getDelay());
+      }
+      if (this.oneway.isModified()) {
+          gen.writeBooleanField("oneway", oneway());
+      }
+      if (this.dispatcherActive.isModified()) {
+          gen.writeBooleanField("dispatcherActive", isDispatcherActive());
+      }
+      if (this.useForSubjectQueue.isModified()) {
+          gen.writeBooleanField("useForSubjectQueue", this.useForSubjectQueue.getValue());
+      }
+      if (this.dispatchPlugin.isModified()) {
+          gen.writeStringField("dispatchPlugin", this.dispatchPlugin.getValue());
+      }
+      if (this.stallOnPingTimeout.isModified()) {
+          gen.writeBooleanField("stallOnPingTimeout", isStallOnPingTimeout());
+      }
+
+      // rawAddress goes in as a field
+      gen.writeStringField("rawAddress", getRawAddress());
+
+      // burstMode as nested object
+      if (this.collectTime.isModified() || this.burstModeMaxEntries.isModified() || this.burstModeMaxBytes.isModified()) {
+          gen.writeObjectFieldStart("burstMode");
+          if (this.collectTime.isModified()) {
+              gen.writeNumberField("collectTime", getCollectTime());
+          }
+          if (this.burstModeMaxEntries.isModified()) {
+              gen.writeNumberField("maxEntries", getBurstModeMaxEntries());
+          }
+          if (this.burstModeMaxBytes.isModified()) {
+              gen.writeNumberField("maxBytes", getBurstModeMaxBytes());
+          }
+          gen.writeEndObject();
+      }
+
+      // compress as nested object
+      if (this.compressType.isModified()) {
+          gen.writeObjectFieldStart("compress");
+          gen.writeStringField("type", getCompressType());
+          gen.writeNumberField("minSize", getMinSize());
+          gen.writeEndObject();
+      }
+
+      // ptp as boolean or empty object (XML had <ptp/> or <ptp>false</ptp>)
+      if (this.ptpAllowed.isModified()) {
+          gen.writeBooleanField("ptp", this.ptpAllowed.getValue());
+      }
+
+      // pluginAttributes as array of objects
+      if (this.pluginAttributes != null) {
+          gen.writeArrayFieldStart("pluginAttributes");
+          Iterator it = this.pluginAttributes.getClientPropertyMap().values().iterator();
+          while (it.hasNext()) {
+              Object obj = it.next();
+              if (obj instanceof EncodableData) {
+                  EncodableData cp = (EncodableData) obj;
+                  cp.toCompactJson(gen); // delegate
+              }
+          }
+          gen.writeEndArray();
+      }
+
+      gen.writeEndObject(); 
    }
 
    /**

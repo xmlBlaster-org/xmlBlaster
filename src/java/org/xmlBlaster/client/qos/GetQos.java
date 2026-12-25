@@ -14,6 +14,7 @@ import org.xmlBlaster.util.qos.QuerySpecQos;
 import org.xmlBlaster.engine.mime.Query;
 import org.xmlBlaster.util.qos.AccessFilterQos;
 import org.xmlBlaster.util.qos.HistoryQos;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.def.MethodName;
 
 /**
@@ -139,20 +140,39 @@ public final class GetQos
     * @return An XML ASCII string
     */
    public String toString() {
-      return this.queryQosData.toXml();
-   }
-
-   public String toXml() {
-      return toXml((Properties)null);
+      return this.queryQosData.serialize();
    }
    
    /**
+    * Converts the data into a valid JSON string.
+    * @return An JSON string
+    */
+   public String toJson() {
+      return this.queryQosData.toJson();
+   }
+
+   /**
     * Converts the data into a valid XML ASCII string.
-    * @param props Formatting control, see Constants.TOXML_*
+    * @deprecated this is just a helper if you always want xml, use instead:
+    * {@link org.xmlBlaster.client.qos.GetQos#serialize()}
     * @return An XML ASCII string
     */
-   public String toXml(Properties props) {
-      return this.queryQosData.toXml((String)null, props);
+   public String toXml() {
+      I_QueryQosFactory f = glob.getQueryQosFactory("<qos/>"); // make sure we get a factory that produces xml
+      return f.writeObject(queryQosData, "", null); 
+}
+   
+   public String serialize() {
+      return serialize((Properties)null);
+   }
+   
+   /**
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @param props Formatting control, see Constants.TOXML_*(no effect on JSON)
+    * @return An XML/JSON ASCII string
+    */
+   public String serialize(Properties props) {
+      return this.queryQosData.serialize((String)null, props);
    }
 
    /** For testing: java org.xmlBlaster.client.qos.GetQos */
@@ -163,7 +183,7 @@ public final class GetQos
          qos.setWantContent(false);
          qos.addAccessFilter(new AccessFilterQos(glob, "ContentLenFilter", "1.0", new Query(glob, "800")));
          qos.addAccessFilter(new AccessFilterQos(glob, "ContentLenFilter", "3.2", new Query(glob, "a<10")));
-         System.out.println(qos.toXml());
+         System.out.println(qos.serialize());
       }
       catch (Throwable e) {
          System.out.println("Test failed: " + e.toString());

@@ -50,6 +50,7 @@ import org.xmlBlaster.protocol.I_XmlBlaster;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.MsgUnit;
 import org.xmlBlaster.util.MsgUnitRaw;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.Constants;
@@ -480,7 +481,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
             qos.addClientProperty(KEY_MAX_QOS_LEVEL, subscription.getQos());
             qos.addClientProperty(KEY_RETAIN_AS_PUBLISHED, subscription.isRetainAsPublished());
             
-            xb.subscribe(null, connectReturnQos.getSecretSessionId(), key.toXml(), qos.toXml());
+            xb.subscribe(null, connectReturnQos.getSecretSessionId(), key.toXml(), qos.serialize());
             
             int grantedQos = subscription.getQos() >= 1 ? 1 : 0;
             returnCodes[count++] = grantedQos;
@@ -591,7 +592,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
                qos.addClientProperty(prop.getKey(), prop.getValue());
             }
 
-            xb.unSubscribe(addressServer, connectReturnQos.getSecretSessionId(), key.toXml(), qos.toXml());
+            xb.unSubscribe(addressServer, connectReturnQos.getSecretSessionId(), key.toXml(), qos.serialize());
             result[i] = 0;
          } catch (Throwable e) {
             log.warning("Unsubscribe failed for topic filter " + topic + " -> " + filter);
@@ -629,6 +630,8 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
       // MQTT: session stays active on disconnect, except if expiry is 0 -> don't send a disconnectQos, just quit
       if (expireNow) {
          DisconnectQosServer qos = new DisconnectQosServer(glob);
+         QosFormatEnum connectionQosFormat = this.connectReturnQos == null ? null : this.connectReturnQos.getConnectionQosFormat();
+         qos.getData().setQosFormat(connectionQosFormat);
          try {
             authenticate.disconnect(addressServer, connectReturnQos.getSecretSessionId(), qos.toString());
          } catch (Throwable e) {
@@ -784,7 +787,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
             if (msg instanceof XbMqttPubAck && msg.getMessageId() == msgId) {
                StatusQosData qosData = new StatusQosData(glob, MethodName.UPDATE);
                qosData.setState(Constants.STATE_OK);
-               results[msgArrIdx] = new PublishReturnQos(glob, qosData).toXml();
+               results[msgArrIdx] = new PublishReturnQos(glob, qosData).serialize();
                allAckLatch.countDown();
                return true;
             }
@@ -797,7 +800,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
                allAckLatch.countDown();
                StatusQosData response = new StatusQosData(glob, MethodName.ERASE);
                response.setState(Constants.STATE_OK);
-               results[i] = new EraseReturnQos(glob, response).toXml();
+               results[i] = new EraseReturnQos(glob, response).serialize();
                continue;
             }
                
@@ -808,7 +811,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
             StatusQosData status = new StatusQosData(glob, MethodName.UPDATE);
             status.setException(e);
             status.setKeyOid(msgArr[i].getKeyOid());
-            results[i] = new PublishReturnQos(glob, status).toXml();
+            results[i] = new PublishReturnQos(glob, status).serialize();
          }
       }
 
@@ -823,7 +826,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
             StatusQosData status = new StatusQosData(glob, MethodName.UPDATE);
             status.setKeyOid(msgArr[i].getKeyOid());
             status.setState(Constants.STATE_TIMEOUT);
-            results[i] = new PublishReturnQos(glob, status).toXml();
+            results[i] = new PublishReturnQos(glob, status).serialize();
          }
       }
 
@@ -907,7 +910,7 @@ public class HandleMqttClient implements Runnable, I_CallbackDriver {
       } else {
          status.setState(Constants.STATE_TIMEOUT);
       }
-      return status.toXml();
+      return status.serialize();
    }
 
    @Override

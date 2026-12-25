@@ -1,10 +1,12 @@
 package org.xmlBlaster.engine.qos;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.qos.address.ServerRef;
 import org.xmlBlaster.util.qos.SessionQos;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.XmlBlasterException;
 
 /**
@@ -26,20 +28,25 @@ public final class ConnectReturnQosServer {
       setServerInstanceId(this.glob.getInstanceId());
    }
 
-   public ConnectReturnQosServer(Global glob, String xmlQos) throws XmlBlasterException {
-      this(glob, glob.getConnectQosFactory().readObject(xmlQos));
+   public ConnectReturnQosServer(Global glob, String qos) throws XmlBlasterException {
+      // this(glob, glob.getConnectQosFactory().readObject(xmlQos));
+      this(glob, I_ConnectQosFactory.parse(glob, qos));
    }
 
    public ConnectQosData getData() {
       return this.connectQosData;
    }
 
-   public String toXml() {
-      return this.connectQosData.toXml();
+   public QosFormatEnum getConnectionQosFormat() {
+      return this.connectQosData == null ? null : this.connectQosData.getConnectionQosFormat();
    }
 
-   public String toXml(String extraOffset) {
-      return this.connectQosData.toXml(extraOffset);
+   public String serialize() {
+      return this.connectQosData.serialize();
+   }
+
+   public String serialize(String extraOffset) {
+      return this.connectQosData.serialize(extraOffset);
    }
 
    public void setSecretSessionId(String id) {

@@ -14,6 +14,7 @@ import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.qos.ClientProperty;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.qos.SessionQos;
 import org.xmlBlaster.util.qos.address.Address;
 import org.xmlBlaster.util.qos.address.AddressBase;
@@ -61,7 +62,8 @@ public final class ConnectQos
     */
    public ConnectQos(Global glob, String userId, String passwd) throws XmlBlasterException {
       this.glob = (glob==null) ? Global.instance() : glob;
-      this.connectQosData = new ConnectQosData(this.glob, this.glob.getConnectQosFactory(), null, null);
+      // this.connectQosData = new ConnectQosData(this.glob, this.glob.getConnectQosFactory(), null, null);
+      this.connectQosData = I_ConnectQosFactory.parse(glob, null);
       this.connectQosData.loadClientPlugin(null, null, userId, passwd);
       init();
    }
@@ -372,18 +374,23 @@ public final class ConnectQos
 
    /**
     * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * @return An XML/JSON ASCII string
     */
    public String toString() {
-      return toXml();
+      return serialize();
    }
 
    /**
     * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * @return An XML/JSON ASCII string
     */
+   public String serialize() {
+      return this.connectQosData.serialize();
+   }
+   
+   @Deprecated // Use serialize()
    public String toXml() {
-      return this.connectQosData.toXml();
+     return serialize();
    }
 
    /**
@@ -497,11 +504,11 @@ public final class ConnectQos
       {
          ConnectQos qos =new ConnectQos(new Global(args), "joe/2", "secret");//new SessionName(glob, "joe"));
          qos.addClientProperty(Constants.UPDATE_BULK_ACK, "true");
-         System.out.println(qos.toXml());
+         System.out.println(qos.serialize());
       }
       {
          ConnectQos qos =new ConnectQos(null);
-         System.out.println("Minimal:" + qos.toXml());
+         System.out.println("Minimal:" + qos.serialize());
       }
    }
 

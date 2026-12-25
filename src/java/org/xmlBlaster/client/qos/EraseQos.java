@@ -11,6 +11,7 @@ import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.qos.QueryQosData;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.qos.ClientProperty;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 
 /**
  * This class encapsulates the QoS of an erase() request. 
@@ -107,26 +108,45 @@ public final class EraseQos
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
    public String toString() {
-      return this.queryQosData.toXml();
+      return this.queryQosData.serialize();
+   }
+
+   /**
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
+    */
+   public String serialize() {
+      return this.queryQosData.serialize();
+   }
+   
+   /**
+    * Converts the data into a valid JSON ASCII string.
+    * @return An JSON ASCII string
+    */
+   public String toJson() {
+      return this.queryQosData.toJson();
    }
 
    /**
     * Converts the data into a valid XML ASCII string.
+    * @deprecated this is just a helper if you always want xml, use instead:
+    * {@link org.xmlBlaster.client.qos.EraseQos#serialize()}
     * @return An XML ASCII string
     */
    public String toXml() {
-      return this.queryQosData.toXml();
+      I_QueryQosFactory f = glob.getQueryQosFactory("<qos/>"); // make sure we get a factory that produces xml
+      return f.writeObject(queryQosData, "", null); 
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
-   public String toXml(Properties props) {
-      return this.queryQosData.toXml((String)null, props);
+   public String serialize(Properties props) {
+      return this.queryQosData.serialize((String)null, props);
    }
 }

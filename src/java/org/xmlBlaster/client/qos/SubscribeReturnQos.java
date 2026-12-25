@@ -9,6 +9,7 @@ import java.util.Properties;
 
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.qos.I_StatusQosFactory;
 import org.xmlBlaster.util.qos.StatusQosData;
 import org.xmlBlaster.util.def.MethodName;
 
@@ -34,20 +35,20 @@ public final class SubscribeReturnQos
    private final boolean isFakedReturn;
 
    /**
-    * Constructor which parses XML string.
+    * Constructor which parses XML/JSON string.
     * Use this for real returns from a server (-> isFakedReturn=false).
     */
-   public SubscribeReturnQos(Global glob, String xmlQos) throws XmlBlasterException {
-      this(glob, xmlQos, false);
+   public SubscribeReturnQos(Global glob, String serialData) throws XmlBlasterException {
+      this(glob, serialData, false);
    }
 
    /**
-    * Constructor which parses XML string.
+    * Constructor which parses XML/JSON string.
     * @param isFakedReturn true if the return value is faked from the client (on missing server connection)
     */
-   public SubscribeReturnQos(Global glob, String xmlQos, boolean isFakedReturn) throws XmlBlasterException {
+   public SubscribeReturnQos(Global glob, String serialData, boolean isFakedReturn) throws XmlBlasterException {
       this.isFakedReturn = isFakedReturn;
-      this.statusQosData = glob.getStatusQosFactory(MethodName.SUBSCRIBE).readObject(xmlQos);
+      this.statusQosData = I_StatusQosFactory.parse(glob, serialData, MethodName.SUBSCRIBE);;
       this.statusQosData.setMethod(MethodName.SUBSCRIBE);
    }
 
@@ -115,26 +116,36 @@ public final class SubscribeReturnQos
    }
 
    /**
-    * @see #toXml(String)
+    * @see #serialize(String)
     */
-   public final String toXml() {
-      return toXml((String)null);
+   public final String serialize() {
+      return serialize((String)null);
+   }
+   
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
+   }
+   
+   @Deprecated // Use serialize()
+   public String toXml(String extraOffset, boolean dumpClientProperties) {
+     return serialize(extraOffset, dumpClientProperties);
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * @param extraOffset indenting of tags for nice output
-    * @return The XML representation
+    * @return The XML/JSON representation
     */
-   public final String toXml(String extraOffset) {
-      return this.statusQosData.toXml(extraOffset, (Properties)null);
+   public final String serialize(String extraOffset) {
+      return this.statusQosData.serialize(extraOffset, (Properties)null);
    }
 
-   public final String toXml(String extraOffset, boolean dumpClientProperties) {
-      return this.statusQosData.toXml(extraOffset, (Properties)null, dumpClientProperties);
+   public final String serialize(String extraOffset, boolean dumpClientProperties) {
+      return this.statusQosData.serialize(extraOffset, (Properties)null, dumpClientProperties);
    }
 
    public final String toString() {
-      return toXml(null);
+      return serialize(null);
    }
 }

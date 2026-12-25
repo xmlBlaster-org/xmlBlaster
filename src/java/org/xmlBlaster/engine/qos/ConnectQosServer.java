@@ -11,9 +11,12 @@ import org.xmlBlaster.authentication.plugins.I_ClientPlugin;
 import org.xmlBlaster.authentication.plugins.I_SecurityQos;
 import org.xmlBlaster.authentication.plugins.I_Session;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.JacksonUtils;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.qos.SessionQos;
 import org.xmlBlaster.util.qos.address.Address;
 import org.xmlBlaster.util.qos.address.CallbackAddress;
@@ -47,15 +50,25 @@ public final class ConnectQosServer
    private boolean allowExceptionsThrownToClient = true;
    
    private boolean inhibitDispatcherActiveOnConnect = false;
+   
+   private QosFormatEnum qosFormat = QosFormatEnum.XML;
 
    public ConnectQosServer(Global glob, ConnectQosData connectQosData) {
+      this.qosFormat = glob.getDefaultQosFormat();
       this.connectQosData = connectQosData;
       // better keep it for forwarding etc.
       //this.connectQosData.eraseClientQueueProperty(); // not of interest on server side
    }
 
-   public ConnectQosServer(Global glob, String xmlQos) throws XmlBlasterException {
-      this.connectQosData = glob.getConnectQosFactory().readObject(xmlQos);
+   public ConnectQosServer(Global glob, String qos) throws XmlBlasterException {
+      // this.connectQosData = glob.getConnectQosFactory().readObject(qos);
+      this.qosFormat = glob.getDefaultQosFormat();
+      if (JacksonUtils.isJson(qos)) {
+         this.qosFormat = QosFormatEnum.JSON;
+      } else if (JacksonUtils.isXML(qos)) {
+         this.qosFormat = QosFormatEnum.XML;
+      }
+      this.connectQosData = I_ConnectQosFactory.parse(glob, qos);
    }
 
    /**
@@ -63,7 +76,7 @@ public final class ConnectQosServer
     * @param glob Use the new Global for the returned clone
     */
    public ConnectQosServer getClone(Global newGlob) throws XmlBlasterException {
-      ConnectQosServer aClone = new ConnectQosServer(newGlob, toXml());
+      ConnectQosServer aClone = new ConnectQosServer(newGlob, serialize());
       CallbackAddress[] cbArr = getSessionCbQueueProperty().getCallbackAddresses();
       CallbackAddress[] aCloneCbArr = aClone.getSessionCbQueueProperty().getCallbackAddresses(); 
       for (int ii=0; cbArr!=null && ii<cbArr.length && aCloneCbArr != null && ii<aCloneCbArr.length; ii++) {
@@ -76,6 +89,10 @@ public final class ConnectQosServer
       aClone.setAddressServer(getAddressServer());
 
       return aClone;
+   }
+
+   public QosFormatEnum getConnectionQosFormat() {
+      return this.connectQosData == null ? null : this.connectQosData.getConnectionQosFormat();
    }
 
    public ConnectQosData getData() {
@@ -353,36 +370,41 @@ public final class ConnectQosServer
     * @return An XML ASCII string
     */
    public String toString() {
-      return toXml();
+      return serialize();
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
-    * @param extraOffset indenting of tags for nice output
-    * @return internal state of the connect QoS as a XML ASCII string
+    * @param extraOffset indenting of tags for nice output, ignored in JSON
+    * @return internal state of the connect QoS as a XML/JSON ASCII string
     */
-   public String toXml(String extraOffset) {
-      return this.connectQosData.toXml(extraOffset);
+   public String serialize(String extraOffset) {
+      return this.connectQosData.serialize(extraOffset);
    }
 
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
+   }
+  
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
     * @param extraOffset indenting of tags for nice output
     * @param flag For example Constants.TOXML_NOSECURITY
-    * @return internal state of the connect QoS as a XML ASCII string
+    * @return internal state of the connect QoS as a XML/JSON ASCII string
     */
-   public String toXml(String extraOffset, Properties props) {
-      return this.connectQosData.toXml(extraOffset, props);
+   public String serialize(String extraOffset, Properties props) {
+      return this.connectQosData.serialize(extraOffset, props);
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
-   public String toXml() {
-      return this.connectQosData.toXml();
+   public String serialize() {
+      return this.connectQosData.serialize();
    }
 
    public boolean isSessionLimitsPubSessionIdSpecific() {

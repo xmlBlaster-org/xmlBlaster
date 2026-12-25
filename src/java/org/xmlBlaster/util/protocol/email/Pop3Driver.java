@@ -6,31 +6,40 @@
  ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.protocol.email;
 
-import javax.mail.NoSuchProviderException;
-import javax.mail.PasswordAuthentication;
-import javax.mail.Session;
-import javax.mail.Message;
-import javax.mail.Store;
-import javax.mail.Folder;
-import javax.mail.Flags;
-import javax.mail.Address;
-import javax.mail.Authenticator;
-import javax.mail.MessagingException;
-import javax.mail.URLName;
-import javax.mail.internet.InternetAddress;
-import javax.mail.internet.MimeBodyPart;
-import javax.mail.internet.MimeMessage;
-import javax.mail.internet.MimeMultipart;
-import javax.mail.internet.MimePart;
+import jakarta.mail.NoSuchProviderException;
+import jakarta.mail.PasswordAuthentication;
+import jakarta.mail.Session;
+import jakarta.mail.Message;
+import jakarta.mail.Store;
+import jakarta.mail.Folder;
+import jakarta.mail.Header;
+import jakarta.mail.Flags;
+import jakarta.mail.Address;
+import jakarta.mail.Authenticator;
+import jakarta.mail.BodyPart;
+import jakarta.mail.MessagingException;
+import jakarta.mail.Multipart;
+import jakarta.mail.URLName;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
+import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
+import jakarta.mail.internet.MimePart;
 
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.URISyntaxException;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.I_ResponseListener;
@@ -449,7 +458,7 @@ implements I_Plugin, I_Timeout,
 
       if (this.holdbackExpireTimeout > 0) {
          Timestamp timestamp = new Timestamp();
-         this.holdbackMap.put(new Long(timestamp.getTimestamp()), emailData);
+         this.holdbackMap.put(Long.valueOf(timestamp.getTimestamp()), emailData);
          log.warning("None of our registered listeners '" + getListeners()
                + "' matches for key=" + key + ", email '" 
                + emailData.extractMessageId(EmailData.METHODNAME_TAG, msgIdFileName)
@@ -752,7 +761,7 @@ implements I_Plugin, I_Timeout,
                   + " milliseconds again:" + e.toString());
             this.isConnected = false;
          }
-         if (e instanceof javax.mail.AuthenticationFailedException)
+         if (e instanceof jakarta.mail.AuthenticationFailedException)
             throw new XmlBlasterException(this.glob,
                   ErrorCode.RESOURCE_CONFIGURATION_CONNECT, Pop3Driver.class
                         .getName(), "The POP3 server '" + this.pop3Url
@@ -763,6 +772,184 @@ implements I_Plugin, I_Timeout,
                         .getName(), "The POP3 server '"
                         + getUrlWithoutPassword() + "' is not available", e);
       }
+   }
+   
+
+   public static final Pattern BOUNCE_HEADERMSG_UUID_PATTERN = Pattern.compile(
+           "\\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\\+",
+           Pattern.CASE_INSENSITIVE
+   );
+   
+   public static String extractFirstUuidWithTail(String headersContent) {
+       if (headersContent == null || headersContent.isEmpty()) {
+           return null;
+       }
+
+       Matcher matcher = BOUNCE_HEADERMSG_UUID_PATTERN.matcher(headersContent);
+       if (matcher.find()) {
+           return matcher.group(1); // Only the UUID part before '+'
+       }
+       return null;
+   }
+   
+   /**
+    * From: Mail Delivery System <MAILER-DAEMON@example.com>
+    * @param message
+    * @param status
+    * @return
+    * @throws MessagingException
+    */
+   public boolean parseMailDeliveryStatus(Message bounceMessage, EmailData emailData) throws MessagingException {
+       try {
+           if (!bounceMessage.isMimeType("multipart/report")) {
+               return false;
+           }
+           
+           MailDeliveryStatus status = emailData.getMailDeliveryStatus();
+           
+           status.setContentErrorMessage(extractMtaContent(bounceMessage));
+
+           Multipart multipart = (Multipart) bounceMessage.getContent();
+           //MailDeliveryStatus status = new MailDeliveryStatus();
+
+           for (int i = 0; i < multipart.getCount(); i++) {
+               BodyPart part = multipart.getBodyPart(i);
+               String contentType = part.getContentType().toLowerCase();
+               log.info("Got bounce message contentType=" + contentType);
+
+               if (part.isMimeType("message/delivery-status")) {
+                   BufferedReader reader = new BufferedReader(new InputStreamReader(part.getInputStream()));
+                   String line;
+                   while ((line = reader.readLine()) != null) {
+                       line = line.trim();
+                       if (line.startsWith("Reporting-MTA:")) {
+                           status.setMtaInfo(line.substring("Reporting-MTA:".length()).trim());
+                       } else if (line.startsWith("Action:")) {
+                           status.setMtaAction(line.substring("Action:".length()).trim());
+                       } else if (line.startsWith("Status:")) {
+                           status.setMtaStatus(line.substring("Status:".length()).trim());
+                       } else if (line.startsWith("Diagnostic-Code:")) {
+                           String diagCodeStr = line.substring("Diagnostic-Code:".length()).trim();
+                           status.setMtaDiagnosticCodeStr(diagCodeStr);
+//                           int code = MailDeliveryStatus.extractSmtpCode(diagCodeStr);
+//                           if (code > 0) {
+//                               status.setMtaDiagnosticCode(code);
+//                           }
+                       }
+                   }
+               } else if (part.isMimeType("text/plain") || part.isMimeType("text/html")) {
+                  Object contentObj = part.getContent();
+                  if (contentObj == null) {
+                     log.info("Part content is null");
+                  } else if (contentObj instanceof String) {
+                     String readableContent = (String) contentObj;
+                     // log.info("Human readable explanation, text content: " + readableContent);
+                     status.setContentErrorMessage(readableContent);
+                  } else {
+                     // log.info("Human readable explanation: " + contentObj.toString());
+                     status.setContentErrorMessage(contentObj.toString());
+                  }
+               } else if (part.isMimeType("message/rfc822")) {
+                   MimeMessage originalMsg = new MimeMessage(session, part.getInputStream());
+                   String readableContent = extractOriginalMessageContentAsString(originalMsg);
+                   emailData.setContent(readableContent);
+               } else if (part.isMimeType("text/rfc822-headers")) {
+                   // Only headers available, still wrap as MimeMessage with headers only
+                  InputStream is = part.getInputStream();
+                  String readableContent = new String(is.readAllBytes());
+                  // Reply-To: =?UTF-8?Q?Kolonne_S=C3=BCd?= <c1f61983-18d6-466d-be28-bf9056109655+sued.kolonne1@example.com>
+                  String conversationId = extractFirstUuidWithTail(readableContent);
+                  if (conversationId != null && conversationId.length() > 0) {
+                     emailData.setHeaderConversationId(conversationId);
+                  }
+                  
+                  // CAUTION: Good emails with these headers end up here as well!!!
+                  // Human Read ACK RFC 8098:
+                  // Disposition-Notification-To: c1f61983-18d6-466d-be28-bf9056109655+sued.kolonne1@example.com
+                  // Non-standard ACK:
+                  // Return-Receipt-To: c1f61983-18d6-466d-be28-bf9056109655+sued.kolonne1@example.com
+                  
+                  status.setContentErrorMessage(readableContent);
+               }
+           }
+       } catch (MessagingException me) {
+           throw me; // Re-throw untouched
+       } catch (Exception e) {
+           throw new MessagingException("Failed to parse Mail Delivery Status", e);
+       }
+       return true;
+   }
+   
+   /**
+    * Extracts the human-readable MTA error text from the DSN bounce.
+    */
+   public static String extractMtaContent(Message bounceMessage) throws MessagingException {
+       try {
+           if (!bounceMessage.isMimeType("multipart/report")) {
+               return null;
+           }
+
+           Multipart multipart = (Multipart) bounceMessage.getContent();
+           for (int i = 0; i < multipart.getCount(); i++) {
+               BodyPart part = multipart.getBodyPart(i);
+               if (part.isMimeType("text/plain")) {
+                   return part.getContent().toString().trim();
+               }
+           }
+           return null;
+       } catch (MessagingException me) {
+           throw me;
+       } catch (Exception e) {
+           throw new MessagingException("Failed to extract MTA content", e);
+       }
+   }
+   
+   public String extractOriginalMessageContentAsString(MimeMessage originalMsg) throws MessagingException {
+       try {
+           if (originalMsg.isMimeType("multipart/*")) {
+               Multipart multipart = (Multipart) originalMsg.getContent();
+               for (int i = 0; i < multipart.getCount(); i++) {
+                   BodyPart part = multipart.getBodyPart(i);
+                   if (part.isMimeType("text/plain")) {
+                       return part.getContent().toString();
+                   }
+                   if (part.isMimeType("text/html")) {
+                       return part.getContent().toString();
+                   }
+               }
+           } else {
+               // Not multipart: return available headers and subject
+               StringBuilder sb = new StringBuilder();
+               sb.append("Subject: ").append(originalMsg.getSubject()).append("\n");
+               sb.append("From: ").append(originalMsg.getFrom() != null ? originalMsg.getFrom()[0] : "unknown").append("\n");
+               sb.append("To: ").append(originalMsg.getAllRecipients() != null ? originalMsg.getAllRecipients()[0] : "unknown").append("\n");
+               // You can add more headers if desired
+               return sb.toString();
+           }
+           return null;
+       } catch (Exception e) {
+           throw new MessagingException("Failed to extract original message content as String", e);
+       }
+   }   
+
+   
+   /**
+    * <pre>
+Reporting-MTA: dns; intra.example.com
+Action: failed
+Status: 5.1.1
+Diagnostic-Code: smtp; 550 5.1.1 User unknown
+    * </pre>
+    * @param dsnContent
+    * @param mealData
+    */
+   private static int extractSmtpCode(String diagnosticCodeStr) {
+       // Look for the first 3-digit SMTP code like 550, 421, etc.
+       Matcher matcher = Pattern.compile("\\b([245]\\d{2})\\b").matcher(diagnosticCodeStr);
+       if (matcher.find()) {
+           return Integer.parseInt(matcher.group(1));
+       }
+       return -1; // Not found
    }
 
    /**
@@ -790,13 +977,15 @@ implements I_Plugin, I_Timeout,
          if (msgs == null)
             msgs = new Message[0];
 
-         EmailData[] datas = new EmailData[msgs.length];
+         EmailData[] emailDatas = new EmailData[msgs.length];
          for (int i = 0; i < msgs.length; i++) {
+
             log.fine("Reading message #" + (i+1) + "/" + msgs.length + " from INBOX");
             MimeMessage msg = (MimeMessage) msgs[i];
+            
             if (clear)
                msg.setFlag(Flags.Flag.DELETED, true);
-
+            
             Address[] froms = msg.getFrom();
             String from = (froms != null && froms.length > 0) ? froms[0]
                   .toString() : "";
@@ -804,16 +993,58 @@ implements I_Plugin, I_Timeout,
             Address[] arr = msg.getAllRecipients();
             if (arr == null)
                arr = new Address[0];
+            String to = "";
             String[] recips = new String[arr.length];
-            for (int j = 0; j < arr.length; j++)
+            for (int j = 0; j < arr.length; j++) {
                recips[j] = arr[j].toString();
+               if (j == 0)
+                  to = recips[j];
+            }
             
             //String content = retrieveContent(msg); // Would sometimes deliver an attachment
             String content = "";
-            datas[i] = new EmailData(recips, from, msg.getSubject(), content);
+            EmailData emailData = new EmailData(recips, from, msg.getSubject(), content);
+            parseMailDeliveryStatus(msg, emailData);
+            emailDatas[i] = emailData;
             
-            datas[i].setSentDate(msg.getSentDate());
-            datas[i].setReplyTo((InternetAddress[])msg.getReplyTo());
+            {   // pass all headers to caller. 
+	            // Contains the sent "Message-ID"
+	            // In-Reply-To=<1614363744.1.1752346607415@example.com>
+	            //  References=<1614363744.1.1752346607415@example.com>
+	            Enumeration<Header> headers = msg.getAllHeaders();
+	            while (headers.hasMoreElements()) {
+	                Header h = headers.nextElement();
+	                emailData.addAttribute(h.getName(), h.getValue());
+	                // log.info("DEBUG: email " + h.getName() + "=" + h.getValue()); // "Message-ID"
+	            }
+            }
+
+            
+            { // not functional:
+               // this will not work as thunderbird/outlook to not bounce back headers with reply button
+               String[] conversationIdArr = msg.getHeader(EmailData.CONVERSATION_HEADER_KEY);
+               String conversationId = (conversationIdArr != null && conversationIdArr.length > 0) ? conversationIdArr[0] : null;
+               if (conversationId != null && conversationId.length() > 0) {
+                   emailData.setHeaderConversationId(conversationId);
+               }
+               // [<17bfb4ee-4213-4e3a-83be-1b5930848e52@example.com>]
+               conversationIdArr = msg.getHeader("Message-ID");
+               conversationId = (conversationIdArr != null && conversationIdArr.length > 0) ? conversationIdArr[0] : null;
+               if (conversationId != null && conversationId.length() > 0) {
+                  
+                  conversationId = extractUuidFromMessageId(conversationId);
+                  // this is not our conversationId but some generated one
+                  //if (conversationId != null && conversationId.length() > 0)
+                  //   datas[i].setHeaderConversationId(conversationId);
+               }
+               if (to != null && to.length() > 0) {
+                  // extract from email address
+                  // ae287a52-09f9-4ffa-ac97-7923bec3f75b+jack@example.com
+               }
+            }
+            
+            emailData.setSentDate(msg.getSentDate());
+            emailData.setReplyTo((InternetAddress[])msg.getReplyTo());
             
             /*
             String[] expires = msg.getHeader(EmailData.EXPIRES_HEADER);
@@ -837,7 +1068,7 @@ implements I_Plugin, I_Timeout,
                   // Date: Thu, 17 Nov 2005 16:45:12 +0100 (CET)
                   String value = expires[0].trim();
                   try {
-                     datas[i].setExpiryTime(MailUtil.dateTimeTS(value));
+                     emailData.setExpiryTime(MailUtil.dateTimeTS(value));
                   }
                   catch (Throwable e) {
                      System.err.println("xmlBlaster Pop3Driver.java: Ignoring illegal email header '" + expires[0] + "'");
@@ -846,9 +1077,9 @@ implements I_Plugin, I_Timeout,
                }
             //}
 
-            datas[i].setAttachments(MailUtil.accessAttachments(msg));
+            emailData.setAttachments(MailUtil.accessAttachments(msg));
          }
-         return datas;
+         return emailDatas;
       } catch (MessagingException e) {
          throw new XmlBlasterException(this.glob,
                ErrorCode.RESOURCE_CONFIGURATION, Pop3Driver.class.getName(),
@@ -873,6 +1104,24 @@ implements I_Plugin, I_Timeout,
          }
       }
    }
+   
+   /**
+    * "<17bfb4ee-4213-4e3a-83be-1b5930848e52@example.com>"
+    * @param messageId
+    * @return "17bfb4ee-4213-4e3a-83be-1b5930848e52"
+    */
+   private static String extractUuidFromMessageId(String messageId) {
+       if (messageId == null) return null;
+
+       Pattern pattern = Pattern.compile("<([a-f0-9\\-]{36})@");
+       Matcher matcher = pattern.matcher(messageId);
+
+       if (matcher.find()) {
+           return matcher.group(1);
+       }
+       return null;
+   }
+   
    /**
     * @return Syntax is "pop3://user:password@host:port/INBOX"
     */

@@ -26,6 +26,7 @@ import org.xmlBlaster.client.qos.ConnectQos;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.qos.ConnectQosSaxFactory;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 
 /**
  * XBConnectionFactory
@@ -65,7 +66,7 @@ public class XBConnectionFactory implements TopicConnectionFactory, Externalizab
    private ConnectQos parseConnectQos(String qosLitteral) throws XmlBlasterException {
       if (qosLitteral == null || qosLitteral.length() < 6) 
          return new ConnectQos(this.global);
-      return new ConnectQos(this.global, (new ConnectQosSaxFactory(global)).readObject(qosLitteral));      
+      return new ConnectQos(this.global, I_ConnectQosFactory.parse(this.global, qosLitteral));      
    }
    
    public XBConnectionFactory() throws XmlBlasterException {
@@ -87,8 +88,7 @@ public class XBConnectionFactory implements TopicConnectionFactory, Externalizab
    private final ConnectQos getConnectQos(String user, String password) throws XmlBlasterException {
       
       // ConnectQos connQos = new ConnectQos(this.global, (ConnectQosData)this.connectQos.getData().clone());
-      ConnectQosSaxFactory factory = new ConnectQosSaxFactory(this.global);
-      ConnectQos connQos = new ConnectQos(this.global, factory.readObject(this.connectQos.toXml()));
+      ConnectQos connQos = new ConnectQos(this.global, I_ConnectQosFactory.parse(this.global, this.connectQos.serialize()));
       
       if (user != null) {
          connQos.setUserId(user);
@@ -166,7 +166,7 @@ public class XBConnectionFactory implements TopicConnectionFactory, Externalizab
    public Reference getReference() {
       Reference ret = new Reference(this.getClass().getName(), XBObjectFactory.class.getName(), null);
       ret.add(new StringRefAddr("" + this.forQueues, null));         
-      ret.add(new StringRefAddr(this.connectQos.toXml(), null));         
+      ret.add(new StringRefAddr(this.connectQos.serialize(), null));         
       for (int i=0; i < this.args.length; i++) {
          ret.add(new StringRefAddr(this.args[i], null));         
       }
@@ -194,7 +194,7 @@ public class XBConnectionFactory implements TopicConnectionFactory, Externalizab
    public void writeExternal(java.io.ObjectOutput oo) throws IOException {
       oo.writeLong(SER_VERSION);
       oo.writeBoolean(this.forQueues);
-      oo.writeObject(this.connectQos.toXml());
+      oo.writeObject(this.connectQos.serialize());
       oo.writeObject(this.args);
    }
          

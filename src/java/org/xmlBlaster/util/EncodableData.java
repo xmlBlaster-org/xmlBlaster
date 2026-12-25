@@ -6,9 +6,13 @@ Comment:   Handling one client property of QosData
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
+import java.util.logging.Logger;
 
 import org.xmlBlaster.util.def.Constants;
+
+import com.fasterxml.jackson.core.JsonGenerator;
 
 /**
  * This class encapsulates one client property in a QoS. 
@@ -42,6 +46,7 @@ public class EncodableData implements java.io.Serializable, Cloneable
    protected String tagName;
    private long size = -1L;
    private boolean forceCdata = false;
+   private Logger log = Logger.getLogger(this.getClass().getName());
 
    /**
     * @param name  The unique property key
@@ -168,43 +173,43 @@ public class EncodableData implements java.io.Serializable, Cloneable
     * @exception NumberFormatException
     */
    public int getIntValue() {
-      return (new Integer(getStringValue())).intValue();
+      return (Integer.valueOf(getStringValue())).intValue();
    }
 
    public boolean getBooleanValue() {
-      return (new Boolean(getStringValue())).booleanValue();
+      return (Boolean.valueOf(getStringValue())).booleanValue();
    }
 
    /**
     * @exception NumberFormatException
     */
    public double getDoubleValue() {
-      return (new Double(getStringValue())).doubleValue();
+      return (Double.valueOf(getStringValue())).doubleValue();
    }
 
    /**
     * @exception NumberFormatException
     */
    public float getFloatValue() {
-      return (new Float(getStringValue())).floatValue();
+      return (Float.valueOf(getStringValue())).floatValue();
    }
 
    public byte getByteValue() {
-      return (new Byte(getStringValue())).byteValue();
+      return (Byte.valueOf(getStringValue())).byteValue();
    }
 
    /**
     * @exception NumberFormatException
     */
    public long getLongValue() {
-      return (new Long(getStringValue())).longValue();
+      return (Long.valueOf(getStringValue())).longValue();
    }
 
    /**
     * @exception NumberFormatException
     */
    public short getShortValue() {
-      return (new Short(getStringValue())).shortValue();
+      return (Short.valueOf(getStringValue())).shortValue();
    }
 
    /**
@@ -327,13 +332,13 @@ public class EncodableData implements java.io.Serializable, Cloneable
    public final static Object convertPropertyObject(String type, String val) {
       if (type == null) return val;
       if (val == null) return null;
-      if (Constants.TYPE_BOOLEAN.equalsIgnoreCase(type)) return new Boolean(val);
-      if (Constants.TYPE_BYTE.equalsIgnoreCase(type)) return new Byte(val);
-      if (Constants.TYPE_DOUBLE.equalsIgnoreCase(type)) return new Double(val);
-      if (Constants.TYPE_FLOAT.equalsIgnoreCase(type)) return new Float(val);
-      if (Constants.TYPE_INT.equalsIgnoreCase(type)) return new Integer(val);
-      if (Constants.TYPE_SHORT.equalsIgnoreCase(type)) return new Short(val);
-      if (Constants.TYPE_LONG.equalsIgnoreCase(type)) return new Long(val);
+      if (Constants.TYPE_BOOLEAN.equalsIgnoreCase(type)) return Boolean.valueOf(val);
+      if (Constants.TYPE_BYTE.equalsIgnoreCase(type)) return Byte.valueOf(val);
+      if (Constants.TYPE_DOUBLE.equalsIgnoreCase(type)) return Double.valueOf(val);
+      if (Constants.TYPE_FLOAT.equalsIgnoreCase(type)) return Float.valueOf(val);
+      if (Constants.TYPE_INT.equalsIgnoreCase(type)) return Integer.valueOf(val);
+      if (Constants.TYPE_SHORT.equalsIgnoreCase(type)) return Short.valueOf(val);
+      if (Constants.TYPE_LONG.equalsIgnoreCase(type)) return Long.valueOf(val);
       if (Constants.TYPE_BLOB.equalsIgnoreCase(type)) return val.getBytes();
       return null; 
    }
@@ -447,6 +452,114 @@ public class EncodableData implements java.io.Serializable, Cloneable
 
       return sb.toString();
    }
+   
+   /**
+    * You may set forceReadable==true to have nicer human readable output.
+    * For normal processing leave forceReadable==false. 
+    * @param extraOffset The indenting prefix
+    * @param tmpTagName If null the default is chosen
+    * @param forceReadable If true the base64 is decoded to a 'readable' string
+    * @return
+    * @deprecated use toCompactJson instead
+    */
+   public void toJson(JsonGenerator gen, String tmpTagName, boolean forceReadable) throws IOException {
+      if (tmpTagName == null) {
+          tmpTagName = this.tagName;
+      }
+
+      gen.writeStartObject();
+      gen.writeStringField("tagName", tmpTagName);
+
+      if (getName() != null) {
+          gen.writeStringField("name", getName());
+      }
+      if (getSize() >= 0) {
+          gen.writeNumberField("size", getSize());
+      }
+      if (getType() != null) {
+          gen.writeStringField("type", getType());
+      }
+
+      String val = null;
+
+      if (forceReadable) {
+          val = getStringValue();
+          if (val != null) {
+              gen.writeStringField("value", val);
+              // early exit since we prefer the readable string form
+              gen.writeEndObject();
+              return;
+          }
+      }
+
+      if (getEncoding() != null) {
+          gen.writeStringField("encoding", getEncoding());
+      }
+      if (getCharset() != null) {
+          gen.writeStringField("charset", getCharset());
+      }
+
+      val = getValueRaw();
+      if (val != null) {
+          gen.writeStringField("value", val);
+      }
+
+      gen.writeEndObject();
+  }
+
+   public void toCompactJson(JsonGenerator gen) throws IOException {
+      String key = getName();
+      if (key == null || key.isEmpty()) {
+         log.warning("encodeable data missing key, skipping this property");
+         return;
+      }
+
+      gen.writeStartObject();
+      String type = getType();
+      String raw = getStringValue();  // readable string form
+
+      if (raw == null) {
+          gen.writeNullField(key);
+          gen.writeEndObject();
+          return;
+      }
+
+      // Convert based on type
+      try {
+          switch (type == null ? "" : type.toLowerCase()) {
+              case "int":
+                  gen.writeNumberField(key, Integer.parseInt(raw));
+                  break;
+              case "long":
+                  gen.writeNumberField(key, Long.parseLong(raw));
+                  break;
+              case "float":
+                  gen.writeNumberField(key, Float.parseFloat(raw));
+                  break;
+              case "double":
+                  gen.writeNumberField(key, Double.parseDouble(raw));
+                  break;
+              case "boolean":
+                  gen.writeBooleanField(key, Boolean.parseBoolean(raw));
+                  break;
+
+              case "string":
+              default:
+                  // default fallback: string
+                  gen.writeStringField(key, raw);
+                  break;
+          }
+      }
+      catch (NumberFormatException e) {
+          // fallback: always write string if parsing fails
+          gen.writeStringField(key, raw);
+      }
+      if (getEncoding() != null) {
+         gen.writeStringField("encoding", getEncoding());
+     }
+      gen.writeEndObject();
+  }
+
 
    public static void main(String[] args) {
       if (args.length == 0) {

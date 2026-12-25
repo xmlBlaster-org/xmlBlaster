@@ -31,6 +31,10 @@ import org.xmlBlaster.util.qos.ConnectQosData;
 import org.xmlBlaster.util.qos.ConnectQosSaxFactory;
 import org.xmlBlaster.util.qos.DisconnectQosData;
 import org.xmlBlaster.util.qos.DisconnectQosSaxFactory;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
+import org.xmlBlaster.util.qos.I_DisconnectQosFactory;
+import org.xmlBlaster.util.qos.I_MsgQosFactory;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.MsgQosData;
 import org.xmlBlaster.util.qos.MsgQosSaxFactory;
 import org.xmlBlaster.util.qos.QueryQosData;
@@ -108,10 +112,9 @@ public class TestClientProperty extends TestCase implements I_Callback
          qos.addClientProperty("oneKey", "oneValue");
          qos.addClientProperty("twoKey", "twoValue");
          qos.addClientProperty("threeKey", new Integer(55));
-         String literal = qos.toXml();
-         
-         ConnectQosSaxFactory factory = new ConnectQosSaxFactory(this.glob);
-         ConnectQosData data = factory.readObject(literal);
+         String literal = qos.serialize();
+
+         ConnectQosData data = I_ConnectQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -126,11 +129,10 @@ public class TestClientProperty extends TestCase implements I_Callback
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
       qos.addClientProperty("threeKey", new Integer(55));
-      String literal = qos.toXml();
-      
-      DisconnectQosSaxFactory factory = new DisconnectQosSaxFactory(this.glob);
+      String literal = qos.serialize();
+
       try {
-         DisconnectQosData data = factory.readObject(literal);
+         DisconnectQosData data = I_DisconnectQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -146,11 +148,10 @@ public class TestClientProperty extends TestCase implements I_Callback
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
       qos.addClientProperty("threeKey", new Integer(55));
-      String literal = qos.toXml();
+      String literal = qos.serialize();
       
-      MsgQosSaxFactory factory = new MsgQosSaxFactory(this.glob);
       try {
-         MsgQosData data = factory.readObject(literal);
+         MsgQosData data = I_MsgQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -166,11 +167,10 @@ public class TestClientProperty extends TestCase implements I_Callback
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
       qos.addClientProperty("threeKey", new Integer(55));
-      String literal = qos.toXml();
+      String literal = qos.serialize();
       
-      QueryQosSaxFactory factory = new QueryQosSaxFactory(this.glob);
       try {
-         QueryQosData data = factory.readObject(literal);
+         QueryQosData data = I_QueryQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -186,11 +186,10 @@ public class TestClientProperty extends TestCase implements I_Callback
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
       qos.addClientProperty("threeKey", new Integer(55));
-      String literal = qos.toXml();
+      String literal = qos.serialize();
       
-      ConnectQosSaxFactory factory = new ConnectQosSaxFactory(this.glob);
       try {
-         ConnectQosData data = factory.readObject(literal);
+         ConnectQosData data = I_ConnectQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -207,10 +206,9 @@ public class TestClientProperty extends TestCase implements I_Callback
          qos.addClientProperty("oneKey", "oneValue");
          qos.addClientProperty("twoKey", "twoValue");
          qos.addClientProperty("threeKey", new Integer(55));
-         String literal = qos.toXml();
+         String literal = qos.serialize();
          
-         QueryQosSaxFactory factory = new QueryQosSaxFactory(this.glob);
-         QueryQosData data = factory.readObject(literal);
+         QueryQosData data = I_QueryQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -225,11 +223,10 @@ public class TestClientProperty extends TestCase implements I_Callback
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
       qos.addClientProperty("threeKey", new Integer(55));
-      String literal = qos.toXml();
+      String literal = qos.serialize();
       
-      QueryQosSaxFactory factory = new QueryQosSaxFactory(this.glob);
       try {
-         QueryQosData data = factory.readObject(literal);
+         QueryQosData data = I_QueryQosFactory.parse(this.glob, literal);
          checkValues(data.getClientProperties());
       }
       catch (XmlBlasterException ex) {
@@ -250,7 +247,7 @@ public class TestClientProperty extends TestCase implements I_Callback
          senderConnection = glob.getXmlBlasterAccess(); // Find orb
          String passwd = "secret";
          ConnectQos connQos = new ConnectQos(glob, "clientProperty", passwd);
-         if (log.isLoggable(Level.FINE)) log.fine("the connect qos is: " + connQos.toXml());
+         if (log.isLoggable(Level.FINE)) log.fine("the connect qos is: " + connQos.serialize());
          senderConnection.connect(connQos, this); // Login to xmlBlaster
 
          // publish 

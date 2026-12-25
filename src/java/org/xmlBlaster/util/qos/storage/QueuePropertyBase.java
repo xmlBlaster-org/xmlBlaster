@@ -5,11 +5,14 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.qos.storage;
 
+import java.io.IOException;
+
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.xml.sax.Attributes;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.JacksonUtils;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.XmlBuffer;
 import org.xmlBlaster.util.def.Constants;
@@ -18,7 +21,13 @@ import org.xmlBlaster.util.property.PropBoolean;
 import org.xmlBlaster.util.property.PropEntry;
 import org.xmlBlaster.util.property.PropLong;
 import org.xmlBlaster.util.property.PropString;
+import org.xmlBlaster.util.qos.address.Address;
 import org.xmlBlaster.util.qos.address.AddressBase;
+import org.xmlBlaster.util.qos.address.CallbackAddress;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
 
 
 /**
@@ -557,6 +566,102 @@ public abstract class QueuePropertyBase implements Cloneable
    public AddressBase[] getAddresses() {
       return this.addressArr;
    }
+   
+   public void parseJson(JsonParser parser) throws IOException, XmlBlasterException {
+              JacksonUtils.safeObjectLoop(glob, parser, getRootTagName(), (fieldName) -> {
+                 switch (fieldName) {
+                 case "relating":
+                     setRelating(parser.getValueAsString().trim());
+                     break;
+
+                 case "type":
+                     setType(parser.getValueAsString().trim());
+                     break;
+
+                 case "version":
+                     setVersion(parser.getValueAsString().trim());
+                     break;
+
+                 case "maxEntries":
+                     try {
+                         setMaxEntriesUnchecked(parser.getLongValue());
+                     } catch (Exception e) {
+                         log.severe("Wrong format in JSON field 'maxEntries' of \"" 
+                                 + getRootTagName() + "\", expected long, using default.");
+                     }
+                     break;
+
+                 case "maxEntriesCache":
+                     try {
+                         setMaxEntriesCacheUnchecked(parser.getLongValue());
+                     } catch (Exception e) {
+                         log.severe("Wrong format in JSON field 'maxEntriesCache' of \"" 
+                                 + getRootTagName() + "\", expected long, using default.");
+                     }
+                     break;
+
+                 case "maxBytes":
+                     try {
+                         setMaxBytesUnchecked(parser.getLongValue());
+                     } catch (Exception e) {
+                         log.severe("Wrong format in JSON field 'maxBytes' of \"" 
+                                 + getRootTagName() + "\", expected long (bytes), using default.");
+                     }
+                     break;
+
+                 case "maxBytesCache":
+                     try {
+                         setMaxBytesCacheUnchecked(parser.getLongValue());
+                     } catch (Exception e) {
+                         log.severe("Wrong format in JSON field 'maxBytesCache' of \"" 
+                                 + getRootTagName() + "\", expected long (bytes), using default.");
+                     }
+                     break;
+
+                 case "onOverflow":
+                     setOnOverflow(parser.getValueAsString().trim());
+                     break;
+
+                 case "onFailure":
+                     setOnFailure(parser.getValueAsString().trim());
+                     break;
+                     
+                 case "address":
+                    try {
+                       Address tmpAddr = new Address(glob);
+                       tmpAddr.parseJson(parser);
+                       addParsedAddress(tmpAddr);
+                    } catch (Exception e) {
+                       log.severe("Error while parsing 'address': " + e.getMessage());
+                    }
+                       break;
+                       
+                 case "callback":
+                    try {
+                       CallbackAddress tmpAddr = new CallbackAddress(glob);
+                       tmpAddr.parseJson(parser);
+                       addParsedAddress(tmpAddr);
+                    } catch (Exception e) {
+                       log.severe("Error while parsing 'address': " + e.getMessage());
+                    }
+                       break;
+
+                 default:
+                     log.warning("Ignoring unknown JSON field \"" + fieldName 
+                             + "\" in \"" + getRootTagName() + "\"");
+                     parser.skipChildren();
+             }
+              });
+       checkConsistency();
+   }
+
+   /*
+    * add Address using the correct Subclass method
+    */
+   protected void addParsedAddress(AddressBase addr) {
+      // default: do nothing
+      log.warning("trying to add address to unsupported queue, skipping");
+  }
 
    /**
     * Called for queue start tag
@@ -572,7 +677,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("maxEntries")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setMaxEntriesUnchecked(new Long(tmp).longValue());
+                  setMaxEntriesUnchecked(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " maxEntries='" + tmp + "'>, expected a long, using default.");
                }
@@ -583,7 +688,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("debug")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setDebug(new Boolean(tmp).booleanValue());
+                  setDebug(Boolean.valueOf(tmp).booleanValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " debug='" + tmp + "'>, expected a boolean, using default.");
                }
@@ -594,7 +699,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("maxEntriesCache")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setMaxEntriesCacheUnchecked(new Long(tmp).longValue());
+                  setMaxEntriesCacheUnchecked(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " maxEntriesCache='" + tmp + "'>, expected an long, using default.");
                }
@@ -602,7 +707,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("maxBytes")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setMaxBytesUnchecked(new Long(tmp).longValue());
+                  setMaxBytesUnchecked(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " maxBytes='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -610,7 +715,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("maxBytesCache")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setMaxBytesCacheUnchecked(new Long(tmp).longValue());
+                  setMaxBytesCacheUnchecked(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " maxBytesCache='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -618,7 +723,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("storeSwapLevel")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setStoreSwapLevel(new Long(tmp).longValue());
+                  setStoreSwapLevel(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " storeSwapLevel='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -626,7 +731,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("storeSwapBytes")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setStoreSwapBytes(new Long(tmp).longValue());
+                  setStoreSwapBytes(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " storeSwapBytes='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -634,7 +739,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("reloadSwapLevel")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setReloadSwapLevel(new Long(tmp).longValue());
+                  setReloadSwapLevel(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " reloadSwapLevel='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -642,7 +747,7 @@ public abstract class QueuePropertyBase implements Cloneable
             else if (attrs.getQName(ii).equalsIgnoreCase("reloadSwapBytes")) {
                String tmp = attrs.getValue(ii).trim();
                try {
-                  setReloadSwapBytes(new Long(tmp).longValue());
+                  setReloadSwapBytes(Long.valueOf(tmp).longValue());
                } catch (NumberFormatException e) {
                   log.severe("Wrong format of <" + getRootTagName() + " reloadSwapBytes='" + tmp + "'>, expected a long in bytes, using default.");
                }
@@ -785,6 +890,69 @@ public abstract class QueuePropertyBase implements Cloneable
          sb.append("/>");
 
       return sb.toString();
+   }
+   
+   
+   /**
+    * Turns a QueueProperty into JSON
+    * 
+    * @Warning this allows mixing of differnt types of queues! Only serialize a
+    *          single queue type in an array
+    * 
+    * @param gen this is where the JSON will be produced into
+    * @throws IOException
+    */
+   public void toJson(JsonGenerator gen) throws IOException {
+
+      gen.writeStartObject();
+
+      if (this.debug.isModified()) {
+         gen.writeBooleanField("debug", getDebug());
+      }
+
+      gen.writeStringField("relating", getRelating());
+
+      if (this.type.isModified()) {
+         gen.writeStringField("type", getType());
+      }
+      if (this.version.isModified()) {
+         gen.writeStringField("version", getVersion());
+      }
+      if (this.maxEntries.isModified()) {
+         gen.writeNumberField("maxEntries", getMaxEntries());
+      }
+      if (this.maxEntriesCache.isModified()) {
+         gen.writeNumberField("maxEntriesCache", getMaxEntriesCache());
+      }
+      if (this.maxBytes.isModified()) {
+         gen.writeNumberField("maxBytes", getMaxBytes());
+      }
+      if (this.maxBytesCache.isModified()) {
+         gen.writeNumberField("maxBytesCache", getMaxBytesCache());
+      }
+
+      // skipped swap-related fields (not implemented in your XML code either)
+
+      if (this.onOverflow.isModified()) {
+         gen.writeStringField("onOverflow", getOnOverflow());
+      }
+      if (this.onFailure.isModified()) {
+         gen.writeStringField("onFailure", getOnFailure());
+      }
+
+      if (addressArr.length > 0 && addressArr[0] != null) {
+         for (AddressBase ad : addressArr) {
+            if (ad != null) {
+               try {
+                  ad.toJson(gen); 
+               } catch (IOException e) {
+                  log.warning("Unexpected I/O error writing JSON in ConnectQosJsonFactory, AdressBase.toJson: ");
+                  throw e;
+               }
+            }
+         }
+       }
+      gen.writeEndObject();
    }
 
    /**

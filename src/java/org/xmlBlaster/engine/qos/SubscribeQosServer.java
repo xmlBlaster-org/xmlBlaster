@@ -12,6 +12,7 @@ import org.xmlBlaster.util.qos.ClientProperty;
 import org.xmlBlaster.util.qos.QueryQosData;
 import org.xmlBlaster.util.qos.AccessFilterQos;
 import org.xmlBlaster.util.qos.HistoryQos;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.QuerySpecQos;
 
 /**
@@ -46,11 +47,11 @@ public final class SubscribeQosServer
    
    /**
     * Constructs the specialized quality of service object for a subscribe() call.
-    * @param the XML based ASCII string
+    * @param the XML/JSON based ASCII string
     */
-   public SubscribeQosServer(Global glob, String xmlQos) throws XmlBlasterException {
+   public SubscribeQosServer(Global glob, String serialData) throws XmlBlasterException {
       this.glob = glob;
-      this.queryQosData = glob.getQueryQosFactory().readObject(xmlQos);
+      this.queryQosData = I_QueryQosFactory.parse(glob, serialData);
    }
 
    /**
@@ -150,6 +151,13 @@ public final class SubscribeQosServer
    public final String getSubscriptionId() {
       return this.queryQosData.getSubscriptionId();
    }
+   
+   /**
+    * @return true if the identifier forced by the client
+    */
+   public final boolean hasSubscriptionId() {
+      return this.queryQosData.hasSubscriptionId();
+   }   
 
    /**
     * Inhibits the initial updates even if the qosData.wantInitialUpdates has been
@@ -165,6 +173,10 @@ public final class SubscribeQosServer
    }
 
    public String toXml(String extraOffset) {
-      return this.queryQosData.toXml(extraOffset);
+      return this.queryQosData.serialize(extraOffset);
+   }
+   
+   public String toString() {
+      return this.queryQosData.toString();
    }
 }

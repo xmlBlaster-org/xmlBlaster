@@ -6,12 +6,22 @@ Comment:   Holding filter address string and protocol string
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.qos;
 
+import java.io.IOException;
+
 import java.util.logging.Logger;
 
 import org.xml.sax.Attributes;
 import org.xmlBlaster.engine.mime.Query;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.JacksonUtils;
+import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.XmlBuffer;
+
+import com.fasterxml.jackson.core.JsonGenerator;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 
 /**
@@ -209,6 +219,40 @@ public abstract class QueryRefinementQos
       }
       character.setLength(0);
    }
+   
+   public void fromJson(JsonParser parser) throws IOException, XmlBlasterException {
+      JacksonUtils.safeObjectLoop(glob, parser, tagName, (fieldName) -> {
+         switch (fieldName) {
+         case "type":
+            setType(JacksonUtils.notNullValueAsString(glob, parser));
+            break;
+         case "version":
+            setVersion(JacksonUtils.notNullValueAsString(glob, parser));
+            break;
+         case "value":
+            setQuery(new Query(glob, filterValueToString(parser).trim()));
+            break;
+         default:
+            log.warning("unknown fieldName inside '" + tagName + "': '" + fieldName + "' skipping");
+            parser.skipChildren();
+            break;
+         }
+      });
+   }
+   
+   private String filterValueToString(JsonParser parser) throws IOException, XmlBlasterException {
+      String valueString = "";
+      if (parser.currentToken() == JsonToken.START_OBJECT || parser.currentToken() == JsonToken.START_ARRAY) {
+         // read entire object/array as tree and convert to string
+         ObjectMapper mapper = new ObjectMapper(); // slow, could be initialized once as a field
+         JsonNode node = mapper.readTree(parser);
+         valueString = node.toString();
+      } else {
+         // regular primitive/string value
+         valueString = JacksonUtils.notNullValueAsString(glob, parser);
+      }
+      return valueString;
+   }
 
 
    /**
@@ -245,6 +289,14 @@ public abstract class QueryRefinementQos
       sb.append(offset).append("</").append(this.tagName).append(">");
 
       return sb.toString();
+   }
+   
+   public final void toJson(JsonGenerator gen) throws IOException {
+      gen.writeStartObject();
+      gen.writeStringField("type", this.getType());
+      gen.writeStringField("version", this.getVersion());
+      gen.writeStringField("value", this.getQuery().toString());
+      gen.writeEndObject();
    }
    
    public String toString() {

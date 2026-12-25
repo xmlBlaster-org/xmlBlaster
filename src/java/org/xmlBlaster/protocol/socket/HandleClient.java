@@ -15,19 +15,23 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import org.xmlBlaster.authentication.Authenticate;
+import org.xmlBlaster.client.qos.DisconnectQos;
 import org.xmlBlaster.engine.admin.I_AdminSession;
 import org.xmlBlaster.engine.admin.I_AdminSubject;
 import org.xmlBlaster.engine.qos.ConnectQosServer;
 import org.xmlBlaster.engine.qos.ConnectReturnQosServer;
 import org.xmlBlaster.protocol.I_Authenticate;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.dispatch.ConnectionStateEnum;
+import org.xmlBlaster.util.property.PropString;
 import org.xmlBlaster.util.protocol.socket.SocketExecutor;
 import org.xmlBlaster.util.protocol.socket.SocketUrl;
+import org.xmlBlaster.util.qos.DisconnectQosData;
 import org.xmlBlaster.util.qos.address.CallbackAddress;
 import org.xmlBlaster.util.xbformat.I_ProgressListener;
 import org.xmlBlaster.util.xbformat.MsgInfo;
@@ -71,6 +75,8 @@ public class HandleClient extends SocketExecutor implements Runnable
    private boolean isShutdownCompletly = false;
    
    private Thread socketHandlerThread;
+
+   private QosFormatEnum clientQosFormat = QosFormatEnum.XML;
 
    /**
     * Creates an instance which serves exactly one client.
@@ -214,10 +220,12 @@ public class HandleClient extends SocketExecutor implements Runnable
          // receive() processes all invocations, only connect()/disconnect() we do locally ...
          if (receiveReply(receiver, udp) == false) {
             if (MethodName.CONNECT == receiver.getMethodName()) {
+
                // TODO: crypt.importMessage(receiver.getQos()); see also ClientDispatchConnection.java:440
                Socket socket = this.sock;
                if (socket == null) return; // Is possible when EOF arrived inbetween
                ConnectQosServer conQos = new ConnectQosServer(driver.getGlobal(), receiver.getQos());
+               this.clientQosFormat = conQos.getConnectionQosFormat();
                if (conQos.getSecurityQos() == null)
                   throw new XmlBlasterException(glob, ErrorCode.USER_SECURITY_AUTHENTICATION_ILLEGALARGUMENT, ME, "connect() without securityQos");
                conQos.getSecurityQos().setClientIp (socket.getInetAddress().getHostAddress());
@@ -234,7 +242,7 @@ public class HandleClient extends SocketExecutor implements Runnable
 
 
                // getInetAddress().toString() does no reverse DNS lookup (no blocking danger) ...
-               log.info(ME+": Client connected, coming from host=" + socket.getInetAddress().toString() + " port=" + socket.getPort());
+               log.info(ME+": Client connected, coming from host=" + socket.getInetAddress().toString() + " port=" + socket.getPort() + " qosFormat=" + glob.getDefaultQosFormat());
 
                CallbackAddress[] cbArr = conQos.getSessionCbQueueProperty().getCallbackAddresses();
                for (int ii=0; cbArr!=null && ii<cbArr.length; ii++) {
@@ -274,7 +282,7 @@ public class HandleClient extends SocketExecutor implements Runnable
                this.addressServer.setSessionName(retQos.getSessionName());
                this.secretSessionId = retQos.getSecretSessionId();
                receiver.setSecretSessionId(retQos.getSecretSessionId()); // executeResponse needs it
-               executeResponse(receiver, retQos.toXml(), SocketUrl.SOCKET_TCP);
+               executeResponse(receiver, retQos.serialize(), SocketUrl.SOCKET_TCP);
                driver.addClient(this.secretSessionId, this);
                
                // TODO: authenticate plugin may disable the dispatcher, and we enable it here again? Is ConnectQosServer a clone?
@@ -297,7 +305,10 @@ public class HandleClient extends SocketExecutor implements Runnable
                executeResponse(receiver, Constants.RET_OK, SocketUrl.SOCKET_TCP);   // ACK the disconnect to the client and then proceed to the server core
                // Note: the disconnect will call over the CbInfo our shutdown as well
                // setting sessionId = null prevents that our shutdown calls disconnect() again.
-               authenticate.disconnect(getAddressServer(), receiver.getSecretSessionId(), receiver.getQos());
+               DisconnectQosData qos = new DisconnectQosData(glob, null, receiver.getQos());
+               qos.setQosFormat(this.clientQosFormat);
+
+               authenticate.disconnect(getAddressServer(), receiver.getSecretSessionId(), qos.serialize());
                shutdown();
             }
          }
@@ -436,7 +447,13 @@ public class HandleClient extends SocketExecutor implements Runnable
                      log.warning(toString() + ": Lost TCP connection: " + e.toString());
                }
                else {
-                  log.warning(toString() + ": Error parsing TCP data from '" + remoteSocketStr + "', check if client and server have identical compression or SSL settings: " + e.toString());
+                  PropString propString = this.addressServer.getEnv("compress/type", "");
+                  String detail = " ";
+                  if (propString.getValueString() != null && propString.getValueString().equals("zlib:stream")) {
+                     // -compress/type zlib:stream (for dispatch/connection/plugin/socket/compress/type)
+                     detail = "(we expect compress/type=zlib:stream) ";
+                  }
+                  log.warning(toString() + ": Error parsing TCP data from '" + remoteSocketStr + "', check if client and server have identical compression " + detail + "and probably SSL settings: " + e.toString());
                }
                if (e instanceof OutOfMemoryError || e instanceof IllegalArgumentException) {
                   e.printStackTrace();

@@ -30,6 +30,8 @@ import org.xmlBlaster.util.key.QueryKeyData;
 import org.xmlBlaster.util.plugin.PluginInfo;
 import org.xmlBlaster.util.qos.ClientProperty;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.QueryQosData;
 import org.xmlBlaster.util.qos.storage.QueuePropertyBase;
 import org.xmlBlaster.util.qos.storage.SessionStoreProperty;
@@ -85,7 +87,8 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
 	         if (entries[i] instanceof SessionEntry) {
 	            // do connect
 	            SessionEntry entry = (SessionEntry)entries[i];
-	            ConnectQosData data = this.global.getConnectQosFactory().readObject(entry.getQos());
+	            // ConnectQosData data = this.global.getConnectQosFactory().readObject(entry.getQos());
+               ConnectQosData data = I_ConnectQosFactory.parse(this.global, entry.getQos());
 	            
 	            //String absolute = data.getSessionName().getAbsoluteName();
 	            if (data.getSessionName().isPubSessionIdInternal()) {
@@ -112,7 +115,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
 	            // if (log.isLoggable(Level.FINE)) log.trace(ME, "recoverSessions: session: '" + data.getSessionName() + "' secretSessionId='" + qos.getSessionQos().getSecretSessionId() + "' qos='" + qos.toXml() + "'");
 	            ConnectReturnQosServer ret = this.global.getAuthenticate().connect(qos, sessionId);
 	            if (log.isLoggable(Level.FINEST))
-	               log.finest("recoverSessions: return of connect: returnConnectQos='" + ret.toXml() + "'");
+	               log.finest("recoverSessions: return of connect: returnConnectQos='" + ret.serialize() + "'");
 	         }
 	         else {
 	            throw new XmlBlasterException(this.global, ErrorCode.INTERNAL_ILLEGALARGUMENT, ME + ".recoverSessions: the entry in the storage should be of type 'SessionEntry' but is of type'" + entries[i].getClass().getName() + "'");
@@ -145,7 +148,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
                   try {
                      SubscribeEntry subscribeEntry = (SubscribeEntry)entry;
                      //QueryKeyData keyData = queryKeyFactory.readObject(subscribeEntry.getKey());
-                     QueryQosData qosData = global.getQueryQosFactory().readObject(subscribeEntry.getQos());
+                     QueryQosData qosData = I_QueryQosFactory.parse(global, subscribeEntry.getQos());
                      //String key = keyData.getOid() + qosData.getSender().getAbsoluteName();
 
                      SessionName sessionName = new SessionName(global, subscribeEntry.getSessionName());
@@ -198,11 +201,11 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
             // do connect
             SubscribeEntry entry = (SubscribeEntry)entries[i];
             String qos = entry.getQos();
-            QueryQosData qosData = global.getQueryQosFactory().readObject(qos);
+            QueryQosData qosData = I_QueryQosFactory.parse(global, qos);
 
             ClientProperty clientProperty = qosData.getClientProperty(Constants.PERSISTENCE_ID);
             if (clientProperty == null) {
-               log.severe("SubscribeQos with missing " + Constants.PERSISTENCE_ID + ": " + qosData.toXml());
+               log.severe("SubscribeQos with missing " + Constants.PERSISTENCE_ID + ": " + qosData.serialize());
                long uniqueId = new Timestamp().getTimestamp();
                qosData.getClientProperties().put(Constants.PERSISTENCE_ID, new ClientProperty(Constants.PERSISTENCE_ID, "long", null, "" + uniqueId));
             }
@@ -225,7 +228,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
             try {
 	            // TODO remove the setting of client properties and invoke directly requestBroker.subscribe with subscribeQosServer.inhibitInitialUpdates(true);
 	            // also get the sessionInfo object from authenticate => eliminate sessionIds
-	            this.global.getAuthenticate().getXmlBlaster().subscribe(this.addressServer, sessionId, entry.getKey(), qosData.toXml());
+	            this.global.getAuthenticate().getXmlBlaster().subscribe(this.addressServer, sessionId, entry.getKey(), qosData.serialize());
             }
             catch (XmlBlasterException e) {
             	//e.printStackTrace();
@@ -376,7 +379,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
       StorageId storageId = null;
       if (sessionInfo.getPersistenceUniqueId() == 0) {
          long uniqueId = new Timestamp().getTimestamp(); // new session
-         SessionEntry entry = new SessionEntry(connectQosData.toXml(), uniqueId, connectQosData.size(), storageId);
+         SessionEntry entry = new SessionEntry(connectQosData.serialize(), uniqueId, connectQosData.size(), storageId);
          if (log.isLoggable(Level.FINE)) log.fine("addSession (persistent) for NEW uniqueId: '" + entry.getUniqueId() + "'");
          sessionInfo.setPersistenceUniqueId(uniqueId);
          this.sessionStore.put(entry);
@@ -387,7 +390,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
          this.sessionStore.change(uniqueId, new I_ChangeCallback() {
             public I_MapEntry changeEntry(I_MapEntry mapEntry)
                   throws XmlBlasterException {
-               SessionEntry sessionEntry = new SessionEntry(connectQosData.toXml(), uniqueId, connectQosData.size(),
+               SessionEntry sessionEntry = new SessionEntry(connectQosData.serialize(), uniqueId, connectQosData.size(),
                      null);
                if (log.isLoggable(Level.FINE)) log.fine("changeSession (persistent) for uniqueId: '" + sessionEntry.getUniqueId() + "'");
                return sessionEntry;
@@ -452,7 +455,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
       log.info("sessionRemoved (persistent) for uniqueId: '" + uniqueId + "' "
             + sessionInfo.getSessionName().getAbsoluteName());
       // String sessionId = getOriginalSessionId(connectQosData.getSessionQos().getSecretSessionId());
-      SessionEntry entry = new SessionEntry(connectQosData.toXml(), uniqueId, 0L, null);
+      SessionEntry entry = new SessionEntry(connectQosData.serialize(), uniqueId, 0L, null);
       int num = this.sessionStore.remove(entry);
       if (num != 1) {
          XmlBlasterException ex = sessionInfo.getTransportConnectFail();
@@ -464,7 +467,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
    }
    
    public boolean removeSession(long uniqueId, ConnectQosData connectQosData) {
-      SessionEntry entry = new SessionEntry(connectQosData.toXml(), uniqueId, 0L, null);
+      SessionEntry entry = new SessionEntry(connectQosData.serialize(), uniqueId, 0L, null);
       try {
          int num = this.sessionStore.remove(entry);
          return (num > 0);
@@ -494,7 +497,7 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
       // TODO add a method I_Queue.removeRandom(long uniqueId)
       QueryQosData subscribeQosData = subscriptionInfo.getQueryQosData();
       if (log.isLoggable(Level.FINEST)) log.finest("subscriptionAdd: key='" + data.toXml() + "'");
-      if (subscribeQosData != null) if (log.isLoggable(Level.FINEST)) log.finest("subscriptionAdd: qos='" + subscribeQosData.toXml() + "'");
+      if (subscribeQosData != null) if (log.isLoggable(Level.FINEST)) log.finest("subscriptionAdd: qos='" + subscribeQosData.serialize() + "'");
       if (subscribeQosData == null || !subscribeQosData.isPersistent()) return;
 
       SessionInfo sessionInfo = subscriptionInfo.getSessionInfo();
@@ -512,9 +515,9 @@ public class SessionPersistencePlugin implements I_SessionPersistencePlugin {
 
          // to be found when the client usubscribes after a server crash ...
          subscribeQosData.setSubscriptionId(subscriptionInfo.getSubscriptionId());
-         SubscribeEntry entry = new SubscribeEntry(subscribeKeyData.toXml(), subscribeQosData.toXml(), sessionInfo
+         SubscribeEntry entry = new SubscribeEntry(subscribeKeyData.toXml(), subscribeQosData.serialize(), sessionInfo
                .getConnectQos().getSessionName().getAbsoluteName(), uniqueId, 0L, null);
-         if (log.isLoggable(Level.FINE)) log.fine("subscriptionAdd: putting to persistence NEW entry '" + entry.getUniqueId() + "' key='" + subscribeKeyData.toXml() + "' qos='" + subscribeQosData.toXml() + "' secretSessionId='" + sessionInfo.getSecretSessionId() + "'");
+         if (log.isLoggable(Level.FINE)) log.fine("subscriptionAdd: putting to persistence NEW entry '" + entry.getUniqueId() + "' key='" + subscribeKeyData.toXml() + "' qos='" + subscribeQosData.serialize() + "' secretSessionId='" + sessionInfo.getSecretSessionId() + "'");
          subscriptionInfo.setPersistenceId(uniqueId);
          this.subscribeStore.put(entry);
       }

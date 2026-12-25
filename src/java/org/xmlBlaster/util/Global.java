@@ -29,6 +29,8 @@ import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
 
+// Remove lib/ant/xml-apis.jar
+// Java22: https://docs.oracle.com/en/java/javase/22/docs/api/java.xml/javax/xml/parsers/DocumentBuilderFactory.html
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.FactoryConfigurationError;
 import javax.xml.parsers.SAXParserFactory;
@@ -72,15 +74,20 @@ import org.xmlBlaster.util.plugin.I_PluginConfig;
 import org.xmlBlaster.util.plugin.PluginManagerBase;
 import org.xmlBlaster.util.plugin.PluginRegistry;
 import org.xmlBlaster.util.property.Property;
+import org.xmlBlaster.util.qos.ConnectQosJsonFactory;
 import org.xmlBlaster.util.qos.ConnectQosSaxFactory;
+import org.xmlBlaster.util.qos.DisconnectQosJsonFactory;
 import org.xmlBlaster.util.qos.DisconnectQosSaxFactory;
 import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.qos.I_DisconnectQosFactory;
 import org.xmlBlaster.util.qos.I_MsgQosFactory;
 import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.I_StatusQosFactory;
+import org.xmlBlaster.util.qos.MsgQosJsonFactory;
 import org.xmlBlaster.util.qos.MsgQosSaxFactory;
+import org.xmlBlaster.util.qos.QueryQosJsonFactory;
 import org.xmlBlaster.util.qos.QueryQosSaxFactory;
+import org.xmlBlaster.util.qos.StatusQosJsonFactory;
 import org.xmlBlaster.util.qos.StatusQosQuickParseFactory;
 import org.xmlBlaster.util.qos.StatusQosSaxFactory;
 import org.xmlBlaster.util.qos.address.Address;
@@ -90,6 +97,8 @@ import org.xmlBlaster.util.queue.I_Queue;
 import org.xmlBlaster.util.queue.QueuePluginManager;
 import org.xmlBlaster.util.queue.jdbc.JdbcQueue;
 import org.xmlBlaster.util.queuemsg.MsgQueueEntry;
+
+import com.fasterxml.jackson.core.JsonFactory;
 
 /**
  * Global variables to avoid singleton.
@@ -147,6 +156,10 @@ public class Global implements Cloneable
    /** This will be replaced by build.xml with the compiling JDK version */
    private String buildJavaVersion = "@build.java.version@";
 
+   /** Default format to use for factories */
+   private QosFormatEnum qosFormat = QosFormatEnum.UNKNOWN;
+
+
    protected String ME = "Global";
    protected String ip_addr = null;
    protected String id = "";
@@ -182,6 +195,8 @@ public class Global implements Cloneable
    protected volatile CbServerPluginManager cbServerPluginManager;
 
    private volatile HttpIORServer httpServer;  // xmlBlaster publishes his AuthServer IOR
+   
+   private volatile boolean jsonParsing;
 
    protected Hashtable logChannels = new Hashtable();
 
@@ -192,6 +207,7 @@ public class Global implements Cloneable
    /** Must be loaded in runlevel 0 or 1 before any access as not synchronized */
    protected I_Checkpoint checkpointPlugin;
 
+   // the currently used implementation of Interface
    protected volatile I_MsgKeyFactory msgKeyFactory;
    protected volatile I_QueryKeyFactory queryKeyFactory;
    protected volatile I_ConnectQosFactory connectQosFactory;
@@ -199,6 +215,9 @@ public class Global implements Cloneable
    protected volatile I_MsgQosFactory msgQosFactory;
    protected volatile I_QueryQosFactory queryQosFactory;
    protected volatile I_StatusQosFactory statusQosFactory;
+
+   // factory used to create the JSON parses
+   protected JsonFactory jsonFactory;
 
    protected volatile I_TimeoutManager pingTimer;
    protected volatile Timeout burstModeTimer;
@@ -301,12 +320,27 @@ public class Global implements Cloneable
 
       try { // since JKD 1.4:
          URL url = initLogManager(args);
-         if (url != null)
-            log.info("Configuring JDK 1.4 logging with configuration '" + url.toString() + "'");
+         if (url != null) {
+            if (Property.getVerbose() > 0)
+               log.info("Configuring JDK 1.4 logging with configuration '" + url.toString() + "'");
+         }
+         if (Property.getVerbose() > 0)
+            logJvmDetails();
       }
       catch (XmlBlasterException e) {
          System.err.println("Configuring JDK 1.4 logging output failed: " + e.toString());
       }
+      // uncomment to switch to json parsing
+      // this.switchToJsonParsing();
+   }
+   
+   public void logJvmDetails() {
+     // "java.version: " + System.getProperty("java.version") -> 17.0.11
+     log.info("java.home: " + System.getProperty("java.home")
+              + ", java.runtime.version: " + System.getProperty("java.runtime.version")
+              // + ", java.vendor: " + System.getProperty("java.vendor")
+              + ", java.vm.name: " + System.getProperty("java.vm.name")
+              + ", java.vm.version: " + System.getProperty("java.vm.version"));
    }
    
    public boolean supportJmx() {
@@ -737,6 +771,8 @@ public class Global implements Cloneable
             URL url = initLogManager(args);
             if (url != null)
                log.info("Configuring JDK 1.4 logging with configuration '" + url.toString() + "'");
+            if (Property.getVerbose() > 0)
+               logJvmDetails();
          }
          catch (XmlBlasterException e) {
             System.err.println("Configuring JDK 1.4 logging output failed: " + e.toString());
@@ -765,13 +801,13 @@ public class Global implements Cloneable
       return this.errorText;
    }
 
-   /**
+   /*
     * @return 1 Show usage, 0 OK
-    */
    public int init(java.applet.Applet applet) {
       property.setApplet(applet);
       return property.wantsHelp() ? 1 : 0;
    }
+    */
 
    /**
     * The unique name of this instance.
@@ -1026,6 +1062,21 @@ public class Global implements Cloneable
    }
 
    /**
+    * Return the Jackson factory for creating JSON parsers.
+    */
+   public final JsonFactory getJsonFactory() {
+      if (this.jsonFactory == null) {
+         synchronized (this) {
+            if (this.jsonFactory == null) {
+               this.jsonFactory = new JsonFactory();
+               // configuration for parser and generator
+            }
+         }
+      }
+      return this.jsonFactory;
+   }
+
+   /**
     * Return a factory parsing key XML strings from publish() and update() messages.
     */
    public final I_MsgKeyFactory getMsgKeyFactory() {
@@ -1054,98 +1105,370 @@ public class Global implements Cloneable
    }
 
    /**
-    * Return a factory parsing QoS XML strings from connect() and connect-return messages.
+    * The Format used to serialize qos objects, set it via commandline or properties.
+    * A server will always reply to the client in the qosFormat they chose.<br>
+    * If no format is applied, it will default to XML.<br>
+    * Set the format Via:<br>
+    * commandline:
+    * <pre>
+    * java HelloWorld -qosFormat json
+    * java HelloWorld -qosFormat xml
+    * </pre>
+    * xmlBlaster.properties
+    * <pre>
+    * qosFormat=json
+    * qosFormat=xml
+    * </pre>
+    * @return the qosFormat set via commandline or xmlBlaster.properties
     */
-   public final I_ConnectQosFactory getConnectQosFactory() {
-      if (this.connectQosFactory == null) {
-         synchronized (this) {
-            if (this.connectQosFactory == null) {
-               this.connectQosFactory = new ConnectQosSaxFactory(this);
-            }
+      public QosFormatEnum getDefaultQosFormat() {
+         try {
+            return QosFormatEnum.fromString(this.get("qosFormat", QosFormatEnum.XML.toString(), null, null), QosFormatEnum.XML);
+         } catch (XmlBlasterException e) {
+            e.printStackTrace();
+            return QosFormatEnum.XML;
          }
-      }
-      return this.connectQosFactory;
    }
 
-   /**
-    * Return a factory parsing QoS XML strings from disconnect() requests.
-    */
-   public final I_DisconnectQosFactory getDisconnectQosFactory() {
-      if (this.disconnectQosFactory == null) {
-         synchronized (this) {
-            if (this.disconnectQosFactory == null) {
-               this.disconnectQosFactory = new DisconnectQosSaxFactory(this);
-            }
+      public void setQosFormatEnum(QosFormatEnum qosFormat) {
+         if (qosFormat != null) {
+            this.qosFormat = qosFormat;
          }
       }
-      return this.disconnectQosFactory;
-   }
 
-   /**
-    * Return a factory parsing QoS XML strings from publish() and update() messages.
-    */
-   public final I_MsgQosFactory getMsgQosFactory() {
-      if (this.msgQosFactory == null) {
-         synchronized (this) {
-            if (this.msgQosFactory == null) {
-               this.msgQosFactory = new MsgQosSaxFactory(this);
+      /**
+       * Derives which factory to use From QosFormat
+       * supported factory types for switching between Sax(XML) and Jackson(JSON)
+       * parsing
+       */
+      public enum FactoryType {
+         SAX,
+         JACKSON,
+         QUICKPARSE; // not yet implemented
+         
+         public static FactoryType lookup(Global glob) {
+            if (glob == null)
+               glob = Global.instance();
+            QosFormatEnum qosFormat = glob.getDefaultQosFormat();
+            if (qosFormat.isXml()) {
+               return FactoryType.SAX;
             }
+            else if (qosFormat.isJson()) {
+               return FactoryType.JACKSON;
+            }
+            return FactoryType.SAX;         
          }
       }
-      return this.msgQosFactory;
-   }
 
-   /**
-    * Return a factory parsing QoS XML strings from publish() and update() messages.
-    */
-   public final I_QueryQosFactory getQueryQosFactory() {
-      if (this.queryQosFactory == null) {
-         synchronized (this) {
-            if (this.queryQosFactory == null) {
-               this.queryQosFactory = new QueryQosSaxFactory(this);
-            }
-         }
-      }
-      return this.queryQosFactory;
+   public FactoryType getFactoryType() {
+      return FactoryType.lookup(this);
    }
-
+   
    /**
-    * Return a factory parsing QoS XML strings from subcribe(), unSubscribe() and erase() returns.
+    * Return a factory parsing QoS XML or JSON strings from connect() requests.
+    * according to the command line arguments set (default XML).
+    * <pre>
+    * java HelloWorld -qosFormat json
+    * java HelloWorld -qosFormat xml
+    * </pre>
     * 
-    * Caution: Ignores ClientProperty, they are not parsed
+    * <p><b>WARNING</b>: parsing a format with the wrong factory will cause an exception
+    * add `serialData` as argument to get the correct factory or use the parse method</p>
+    * Best use the function below:
+    * @see org.xmlBlaster.util.qos.I_ConnectQosFactory#parse(Global, String)
     */
-   public final I_StatusQosFactory getStatusQosFactory() {
-      if (this.statusQosFactory == null) {
-         synchronized (this) {
-            if (this.statusQosFactory == null) {
-               //this.statusQosFactory = new StatusQosSaxFactory(this);
-               // Caution: Ignores ClientProperty
-               this.statusQosFactory = new StatusQosQuickParseFactory(this);
-            }
+   public I_ConnectQosFactory getConnectQosFactory() {
+      FactoryType factoryType = getFactoryType();
+      if (factoryType == FactoryType.JACKSON) {
+         return new ConnectQosJsonFactory(this);
+      }
+      else {
+         return new ConnectQosSaxFactory(this);
+      }
+   }
+   
+   /**
+    * Return a factory parsing QoS strings from connect() requests.
+    * 
+    * @param serialData used to determine the correct factory implementation
+    * @return factory implementation suitable for parsing `serialData`
+    * 
+    * @see org.xmlBlaster.util.qos.I_ConnectQosFactory#parse(Global, String)
+    */
+   public I_ConnectQosFactory getConnectQosFactory(String serialData) {
+      if (serialData != null && !serialData.isBlank()) {
+         if (JacksonUtils.isJson(serialData)) {
+            return new ConnectQosJsonFactory(this); 
+         }
+         else if (JacksonUtils.isXML(serialData)) { 
+            return new ConnectQosSaxFactory(this);
          }
       }
-      return this.statusQosFactory;
+      return getConnectQosFactory();
    }
 
-   public final I_StatusQosFactory getStatusQosFactory(MethodName methodName) {
-      if (methodName == null) {
-         return getStatusQosFactory();
+   public I_ConnectQosFactory getConnectQosFactory(QosFormatEnum qosFormat) {
+      if (qosFormat == QosFormatEnum.JSON) {
+         return new ConnectQosJsonFactory(this);
       }
+      else if (qosFormat == QosFormatEnum.XML) {
+         return new ConnectQosSaxFactory(this);
+      } else {
+         return new ConnectQosSaxFactory(this);
+      }
+   }
+   /**
+    * Return a factory parsing QoS XML or JSON strings from disconnect() requests.
+    * according to the command line arguments set (default XML).
+    * <pre>
+    * java HelloWorld -qosFormat json
+    * java HelloWorld -qosFormat xml
+    * </pre>
+    * 
+    * <p><b>WARNING</b>: parsing a format with the wrong factory will cause an exception
+    * add `serialData` as argument to get the correct factory or use the parse method</p>
+    * Best use the function below:
+    * @see org.xmlBlaster.util.qos.I_DisconnectQosFactory#parse(Global, String)
+    */
+   public I_DisconnectQosFactory getDisconnectQosFactory() {
+      FactoryType factoryType = getFactoryType();
+      if (factoryType == FactoryType.JACKSON) {
+         return new DisconnectQosJsonFactory(this);
+      }
+      else {
+         return new DisconnectQosSaxFactory(this);
+      }
+   }
 
-      if (this.statusQosFactory == null) {
-         synchronized (this) {
-            if (this.statusQosFactory == null) {
-               if (methodName.isSubscribe()) { // Changed 2017 marcel as I need ClientProperty
-                  this.statusQosFactory = new StatusQosSaxFactory(this);
-               }
-               else {
-                  // Caution: Ignores ClientProperty
-                  this.statusQosFactory = new StatusQosQuickParseFactory(this);
-               }
-            }
+   /**
+    * Return a factory parsing QoS strings from disconnect() requests.
+    * 
+    * @param serialData used to determine the correct factory implementation
+    * @return factory implementation suitable for parsing `serialData`
+    * 
+    * @see org.xmlBlaster.util.qos.I_DisconnectQosFactory#parse(Global, String)
+    */
+   public I_DisconnectQosFactory getDisconnectQosFactory(String serialData) {
+      if (serialData != null && !serialData.isBlank()) {
+         if (JacksonUtils.isJson(serialData)) {
+            return new DisconnectQosJsonFactory(this); 
+         }
+         else {
+            return new DisconnectQosSaxFactory(this);
          }
       }
-      return this.statusQosFactory;
+      return getDisconnectQosFactory();
+   }
+   
+   /**
+   * Return a factory parsing QoS strings from disconnect() requests.<br>
+   * Default is SaxFactory
+   * 
+   * @param qosFormat used to determine the correct factory implementation
+   * @return factory implementation suitable for parsing `serialData`
+   * 
+   * @see org.xmlBlaster.util.qos.I_DisconnectQosFactory#parse(Global, String)
+   */
+  public I_DisconnectQosFactory getDisconnectQosFactory(QosFormatEnum qosFormat) {
+     if (qosFormat == QosFormatEnum.JSON) {
+        return new DisconnectQosJsonFactory(this); 
+     }
+     else if (qosFormat == QosFormatEnum.XML) {
+        return new DisconnectQosSaxFactory(this);
+     } else {
+        return new DisconnectQosSaxFactory(this);
+     }
+  }
+
+   /**
+    * Return a factory parsing QoS XML strings from publish() and update() messages.
+    * according to the command line arguments set (default XML).
+    * <pre>
+    * java HelloWorld -qosFormat json
+    * java HelloWorld -qosFormat xml
+    * </pre>
+    * 
+    * <p><b>WARNING</b>: parsing a format with the wrong factory will cause an exception
+    * add `serialData` as argument to get the correct factory or use the parse method</p>
+    * Best use the function below:
+    * @see org.xmlBlaster.util.qos.I_MsgQosFactory#parse(Global, String)
+    */
+   public I_MsgQosFactory getMsgQosFactory() {
+      FactoryType factoryType = getFactoryType();
+      if (factoryType == FactoryType.JACKSON) {
+         return new MsgQosJsonFactory(this);
+      }
+      else {
+         return new MsgQosSaxFactory(this);
+      }
+   }
+
+   public I_MsgQosFactory getMsgQosFactory(QosFormatEnum qosFormat) {
+      if (qosFormat == QosFormatEnum.JSON) {
+         return new MsgQosJsonFactory(this); 
+      }
+      else if (qosFormat == QosFormatEnum.XML) {
+         return new MsgQosSaxFactory(this);
+      } else {
+         return new MsgQosSaxFactory(this);
+      }
+   }
+
+   /**
+    * Return a factory parsing QoS XML strings from publish() and update() messages.
+    * 
+    * @param serialData used to determine the correct factory implementation
+    * @return factory implementation suitable for parsing `serialData`
+    * 
+    * @see org.xmlBlaster.util.qos.I_MsgQosFactory#parse(Global, String)
+    */
+   public I_MsgQosFactory getMsgQosFactory(String serialData) {
+      if (serialData != null && !serialData.isBlank()) {
+         if (JacksonUtils.isJson(serialData)) {
+            return new MsgQosJsonFactory(this); 
+         }
+         else {
+            return new MsgQosSaxFactory(this);
+         }
+      }
+      return getMsgQosFactory();
+   }
+
+   /**
+    * Return a factory parsing QoS XML strings from publish() and update() messages.
+    * according to the command line arguments set (default XML).
+    * <pre>
+    * java HelloWorld -qosFormat json
+    * java HelloWorld -qosFormat xml
+    * </pre>
+    * 
+    * <p><b>WARNING</b>: parsing a format with the wrong factory will cause an exception
+    * add `serialData` as argument to get the correct factory or use the parse method</p>
+    * Best use the function below:
+    * @see org.xmlBlaster.util.qos.I_QueryQosFactory#parse(Global, String)
+    */
+   public I_QueryQosFactory getQueryQosFactory() {
+      FactoryType factoryType = getFactoryType();
+      if (factoryType == FactoryType.JACKSON) {
+         return new QueryQosJsonFactory(this);
+      }
+      else {
+         return new QueryQosSaxFactory(this);
+      }
+   }
+
+   /**
+    * Return a factory parsing QoS XML/JSON strings from publish() and update() messages.
+    * 
+    * @param serialData used to determine the correct factory implementation
+    * @return factory implementation suitable for parsing `serialData`
+    * 
+    * @see org.xmlBlaster.util.qos.I_StatusQosFactory#parse(Global, String)
+    */
+   public I_QueryQosFactory getQueryQosFactory(String serialData) {
+      if (serialData != null && !serialData.isBlank()) {
+         if (JacksonUtils.isJson(serialData)) {
+            return new QueryQosJsonFactory(this); 
+         }
+         else {
+            return new QueryQosSaxFactory(this);
+         }
+      }
+      return getQueryQosFactory();
+   }
+
+   /**
+    * Return a factory parsing QoS XML/JSON strings from publish() and update() messages.
+    * 
+    * @param qosFormat determine the correct factory implementation
+    * @return factory implementation suitable for parsing and serializing in `qosFormat`
+    */
+   public I_QueryQosFactory getQueryQosFactory(QosFormatEnum qosFormat) {
+      if (qosFormat == QosFormatEnum.JSON) {
+            return new QueryQosJsonFactory(this); 
+         }
+      else if (qosFormat == QosFormatEnum.XML) {
+         return new QueryQosSaxFactory(this);
+      } else {
+         // TODO: what about clientporperties!
+         return new QueryQosSaxFactory(this);
+      }
+   }
+
+   /**
+    * Return a factory parsing QoS XML strings from subscribe(), unSubscribe() and
+    * erase() returns.
+    * <pre>
+    * java HelloWorld -qosFormat json 
+    * java HelloWorld -qosFormat xml 
+    * </pre>
+    * 
+    * <p><b>Caution</b>: Ignores ClientProperty, they are not parsed</p>
+    * <p><b>WARNING</b>: parsing a format with the wrong factory will cause an
+    * exception add `serialData` as argument to get the correct factory or use the
+    * parse method</p>
+    * Best use the function below:
+    * @see org.xmlBlaster.util.qos.I_StatusQosFactory#parse(Global, String)
+    */
+   public I_StatusQosFactory getStatusQosFactory() {
+      FactoryType factoryType = getFactoryType();
+      if (factoryType == FactoryType.JACKSON) {
+         return new StatusQosJsonFactory(this);
+      } else {
+         // caution ignores clientProperty
+         return new StatusQosQuickParseFactory(this);
+      }
+   }
+
+   
+   /**
+    * Return a factory parsing QoS XML strings from subscribe(), unSubscribe() and
+    * erase() returns.
+    * 
+    * @param serialData used to determine the correct factory implementation
+    * @return factory implementation suitable for parsing `serialData`
+    * 
+    * @see org.xmlBlaster.util.qos.I_StatusQosFactory#parse(Global, String)
+    */
+   public I_StatusQosFactory getStatusQosFactory(String serialData) {
+      return getStatusQosFactory(serialData, null);
+   }
+
+   public I_StatusQosFactory getStatusQosFactory(QosFormatEnum qosFormat) {
+      if (qosFormat == QosFormatEnum.JSON) {
+         return new StatusQosJsonFactory(this); 
+      }
+      else if (qosFormat == QosFormatEnum.XML) {
+         return new StatusQosSaxFactory(this);
+      } else {
+         // TODO: what about clientporperties!
+         return new StatusQosQuickParseFactory(this);
+      }
+   }
+
+   /**
+    * Return a factory parsing QoS XML strings from publish() and update() messages.
+    * 
+    * @param serialData determines whether XML or JSON needs to be parsed
+    * @param methodName used to determine, whether quickparsefactory or SAX factory
+    *                   should be returned, if serialData is XML
+    *
+    * @see org.xmlBlaster.util.qos.I_StatusQosFactory#parse(Global, String, MethodName)
+    */
+   public I_StatusQosFactory getStatusQosFactory(String serialData, MethodName methodName) {
+      if (serialData != null && !serialData.isBlank()) {
+         if (JacksonUtils.isJson(serialData)) {
+            return new StatusQosJsonFactory(this); 
+         }
+         else if (methodName != null && methodName.isSubscribe()) {
+            // clientProperties need to be parsed
+            return new StatusQosSaxFactory(this);
+         } else {
+            // no clientProperties needed
+            return new StatusQosQuickParseFactory(this);
+         }
+      }
+      return getStatusQosFactory();
    }
 
    /**
@@ -2185,7 +2508,7 @@ public class Global implements Cloneable
       if (tmp == null) // should never happen
          return defaultValue;
       try {
-         return new Boolean(tmp).booleanValue();
+         return Boolean.valueOf(tmp).booleanValue();
       }
       catch (Throwable ex) {
          throw new XmlBlasterException(this, ErrorCode.RESOURCE_CONFIGURATION, ME + ".get", "wrong type for '" + shortKey + "': should be boolean but is '" + tmp + "'");

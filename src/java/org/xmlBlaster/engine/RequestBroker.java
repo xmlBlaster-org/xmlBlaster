@@ -313,7 +313,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          // Key '__sys__Login' for login event (allows you to subscribe on new clients which do a login)
          org.xmlBlaster.client.key.PublishKey publishKey = new org.xmlBlaster.client.key.PublishKey(glob, Constants.EVENT_OID_LOGIN/*"__sys__Login"*/, "text/plain");
          this.xmlKeyLoginEvent = publishKey.getData();
-         this.publishQosLoginEvent = new PublishQosServer(glob, publishQos.getData().toXml(), false); // take copy
+         this.publishQosLoginEvent = new PublishQosServer(glob, publishQos.getData().serialize(), false); // take copy
       }
 
       this.publishLogoutEvent = glob.getProperty().get("logoutEvent", true);
@@ -321,7 +321,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          // Key '__sys__Logout' for logout event (allows you to subscribe on clients which do a logout)
          org.xmlBlaster.client.key.PublishKey publishKey = new org.xmlBlaster.client.key.PublishKey(glob, Constants.EVENT_OID_LOGOUT/*"__sys__Logout"*/, "text/plain");
          this.xmlKeyLogoutEvent = publishKey.getData();
-         this.publishQosLogoutEvent = new PublishQosServer(glob, publishQos.getData().toXml(), false);
+         this.publishQosLogoutEvent = new PublishQosServer(glob, publishQos.getData().serialize(), false);
       }
 
       this.publishUserList = glob.getProperty().get("userListEvent", true);
@@ -733,14 +733,14 @@ public final class RequestBroker extends NotificationBroadcasterSupport
 
          if (log.isLoggable(Level.FINER)) log.finer("Entering subscribe(oid='" + xmlKey.getOid() + "', queryType='" + xmlKey.getQueryType() + "', query='" + xmlKey.getQueryString() + "', domain='" + xmlKey.getDomain() + "') from client '" + sessionInfo.getId() + "' ...");
 
-         String returnOid = "";
-
          if (subscribeQos.getMultiSubscribe() == false) {
             ArrayList<SubscriptionInfo> vec =  clientSubscriptions.getSubscription(sessionInfo, xmlKey, subscribeQos.getData());
+            String subscriptionId = "";
             if (vec != null && vec.size() > 0) {
 
                for (int i=0; i<vec.size(); i++) {
                   SubscriptionInfo sub = vec.get(i);
+                  subscriptionId = sub.getSubscriptionId();
                   sub.update(subscribeQos);
 
                   if (subscribeQos.getWantInitialUpdate() && xmlKey.isExact()) {
@@ -765,11 +765,16 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                   }
                }
 
-               log.info("Ignoring duplicate subscription '" +
-                       ((xmlKey.getOid()==null)?((xmlKey.getDomain()==null)?xmlKey.getQueryString():xmlKey.getDomain()):xmlKey.getOid()) +
-                        "' as you have set multiSubscribe to false" + (subscribeQos.isRecoveredFromPersistenceStore() ? ", recovered from persistenceStore=true" : ""));
+               log.info("isClusterClient=" + sessionInfo.getConnectQos().isClusterNode()
+                   + ",isClusterManagerReady=" + this.glob.isClusterManagerReady()
+                   + ",subscribeMultipleClusterForward=" + this.subscribeMultipleClusterForward
+                   + " Ignoring duplicate subscription '"
+                   +   ((xmlKey.getOid()==null)?((xmlKey.getDomain()==null)?xmlKey.getQueryString():xmlKey.getDomain()):xmlKey.getOid())
+                   + "' subId=" + subscriptionId + " from '" + sessionInfo.getSessionName().getAbsoluteName()
+                   + "' as you have set multiSubscribe to false"
+                   + (subscribeQos.isRecoveredFromPersistenceStore() ? ", recovered from persistenceStore=true" : ""));
 
-               StatusQosData qos = new StatusQosData(glob, MethodName.SUBSCRIBE);
+               StatusQosData qos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(), MethodName.SUBSCRIBE);
                SubscriptionInfo i = vec.get(0);
                qos.setState(Constants.STATE_WARN);
                qos.setSubscriptionId(i.getSubscriptionId());
@@ -780,7 +785,9 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                // Marcel 2011-06-14
 	               if (this.glob.isClusterManagerReady()) { // cluster support - forward message to master
 	                  try {
-	                     subscribeQos.setSubscriptionId(returnOid); // force the same subscriptionId on all cluster nodes
+	                     // why reset a given __subId?
+	                     // See javadoc at QueryQosData#setSubIdGeneratedIncludeClusterNodeId
+	                     // subscribeQos.setSubscriptionId(returnOid); // force the same subscriptionId on all cluster nodes
 	                     SubscribeReturnQos ret = glob.getClusterManager().forwardSubscribe(sessionInfo, xmlKey, subscribeQos);
 	                     if (ret != null)
 	                        qos = ret.getData();
@@ -799,10 +806,11 @@ public final class RequestBroker extends NotificationBroadcasterSupport
 	               }
                }
 
-               return qos.toXml((String)null, propertiesBounced);
+               return qos.serialize((String)null, propertiesBounced);
             }
          }
 
+         String returnOid = "";
          SubscriptionInfo subsQuery = null;
          if (xmlKey.isQuery()) { // fires event for query subscription, this needs to be remembered for a match check of future published messages
          // if (true) { // fires event for query subscription, this needs to be remembered for a match check of future published messages
@@ -812,6 +820,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          }
 
          KeyData[] keyDataArr = queryMatchingKeys(sessionInfo, xmlKey, subscribeQos.getData());
+         boolean topicHasData = false;
 
          for (int jj=0; jj<keyDataArr.length; jj++) {
             KeyData xmlKeyExact = keyDataArr[jj];
@@ -844,7 +853,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                   subs = new SubscriptionInfo(glob, sessionInfo, xmlKeyExact, subscribeQos);
             }
 
-            subscribeToOid(subs, false); // fires event for subscription
+            topicHasData = subscribeToOid(subs, false) || topicHasData; // fires event for subscription
 
             if (returnOid.equals("")) returnOid = subs.getSubscriptionId();
          }
@@ -875,14 +884,19 @@ public final class RequestBroker extends NotificationBroadcasterSupport
 
          if (qos == null || qos.getSubscriptionId() == null ||  qos.getSubscriptionId().length() < 1) {
             // The cluster subId is unique in another cluster node as well e.g.: "__subId:heron-2"
-            if (qos == null) qos = new StatusQosData(glob, MethodName.SUBSCRIBE);
+            if (qos == null) qos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(), MethodName.SUBSCRIBE);
             qos.setSubscriptionId(returnOid);
          }
          propertiesBounced = qos.addClientProperties(SubscribeQos.KEY_BOUNCE_CP, subscribeQos.getData().getClientPropertyArr(), trimPrefix);
+         if (subscribeQos.getWantInitialUpdate() && !topicHasData) {
+            if (propertiesBounced == null)
+               propertiesBounced = new Properties();
+            propertiesBounced.setProperty(SubscribeQos.KEY_HAS_INITIAL_UPDATE_CP, "false");
+         }
          if (log.isLoggable(Level.FINER)) log.finer("Leaving subscribe(oid='" + xmlKey.getOid() + "', queryType='" + xmlKey.getQueryType() +
                                           "', query='" + xmlKey.getQueryString() + "', domain='" + xmlKey.getDomain() + "') from client '" +
                                           sessionInfo.getId() + "' -> subscriptionId='" + qos.getSubscriptionId() + "'");
-         return qos.toXml((String)null, propertiesBounced);
+         return qos.serialize((String)null, propertiesBounced);
       }
       catch (XmlBlasterException e) {
          log.warning(e.getMessage());
@@ -938,7 +952,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
             //if (prefix != null) publishQos.getData().getClientProperties().remove("__prefix");
             if (log.isLoggable(Level.FINE)) log.fine("Get " + xmlKey.getOid() + " prefix=" + prefix + " on session=" + otherSessionInfo.getSessionName().getRelativeName());
             ClientProperty[] props = otherSessionInfo.getRemotePropertyArr();
-            GetReturnQosServer retQos = new GetReturnQosServer(glob, null, null);
+            GetReturnQosServer retQos = new GetReturnQosServer(glob, sessionInfo.getConnectionQosFormat(), null, null);
             for (int i=0; i<props.length; i++)
                retQos.getData().getClientProperties().put(props[i].getName(), props[i]);
             MsgUnit[] msgUnitArr = new MsgUnit[1];
@@ -957,7 +971,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
             for(int i=0; i<raw.length; i++) {
                // byte[] cont = (getQos.getWantContent()) ? raw[i].getContent() : new byte[0];
                // msgUnitArr[i] = new MsgUnit(key, cont, raw[i].getQos());
-               msgUnitArr[i] = new MsgUnit(raw[i], null, new byte[0], null);
+               msgUnitArr[i] = new MsgUnit(raw[i], null, new byte[0], sessionInfo.getConnectionQosFormat());
             }
             return msgUnitArr;
          }
@@ -1085,7 +1099,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                         continue NEXT_HISTORY; // WeakReference to cache lost and lookup failed
                      }
 
-                     GetReturnQosServer retQos = new GetReturnQosServer(glob, msgUnitWrapper.getMsgQosData(), Constants.STATE_OK);
+                     GetReturnQosServer retQos = new GetReturnQosServer(glob, sessionInfo.getConnectionQosFormat(), msgUnitWrapper.getMsgQosData(), Constants.STATE_OK);
                      byte[] cont = (getQos.getWantContent()) ? mm.getContent() : new byte[0];
                      mm = new MsgUnit(mm, null, cont, retQos.getData());
                      msgUnitList.add(mm);
@@ -1113,11 +1127,12 @@ public final class RequestBroker extends NotificationBroadcasterSupport
       }
    }
 
+   // TODO: is this client specific?
    public void updateInternalUserList() throws XmlBlasterException {
       // "__sys__UserList";
       if (this.publishUserList && this.state == ALIVE) {
          // Create QoS with new timestamp
-         PublishQosServer publishQosUserListEvent = new PublishQosServer(glob, this.publishQosForEvents.getData().toXml(), false);
+         PublishQosServer publishQosUserListEvent = new PublishQosServer(glob, this.publishQosForEvents.getData().serialize(), false);
          //publishQosUserListEvent.clearRoutes();
          MsgUnit msgUnit = new MsgUnit(this.xmlKeyUserListEvent,
                                  this.authenticate.getSubjectList().getBytes(), //content.getBytes(),
@@ -1308,8 +1323,9 @@ public final class RequestBroker extends NotificationBroadcasterSupport
     * @param subs
     * @param calleeIsXPathMatchCheck true The calling thread is internally to check if a Query matches a new published topic
     *        false The callee is a subscribe() thread from a client
+    * @return true if topic already exists and has data
     */
-   private void subscribeToOid(SubscriptionInfo subs, boolean calleeIsXPathMatchCheck) throws XmlBlasterException {
+   private boolean subscribeToOid(SubscriptionInfo subs, boolean calleeIsXPathMatchCheck) throws XmlBlasterException {
       if (log.isLoggable(Level.FINER)) log.finer("Entering subscribeToOid(subId="+subs.getSubscriptionId()+", oid="+subs.getKeyData().getOid()+", queryType="+subs.getKeyData().getQueryType()+") ...");
       String uniqueKey = subs.getKeyData().getOid();
       SessionInfo publisherSessionInfo = null; // subs.getSessionInfo() is the wrong one
@@ -1321,6 +1337,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
 
          // Now the MsgUnit exists and all subcription handling is done, subscribe to it -> fires update to client
          topicHandler.addSubscriber(subs, calleeIsXPathMatchCheck);
+         return topicHandler.hasHistoryEntries();
       }
       finally {
          this.glob.getTopicAccessor().release(topicHandler);
@@ -1478,13 +1495,13 @@ public final class RequestBroker extends NotificationBroadcasterSupport
 
          // Build the return values ...
          String[] oidArr = new String[subscriptionIdSet.size()];
-         StatusQosData qos = new StatusQosData(glob, MethodName.UNSUBSCRIBE);
+         StatusQosData qos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(), MethodName.UNSUBSCRIBE);
          qos.setState(Constants.STATE_OK);
          Iterator<String> it = subscriptionIdSet.iterator();
          int ii = 0;
          while (it.hasNext()) {
             qos.setSubscriptionId(it.next());
-            oidArr[ii++] = qos.toXml();
+            oidArr[ii++] = qos.serialize();
          }
          return oidArr;
       }
@@ -1505,8 +1522,9 @@ public final class RequestBroker extends NotificationBroadcasterSupport
       if (msgQosData.isErased()) {
          String eraseKey = msgQosData.getClientProperty("__eraseKey", updateKey.toXml());
          QueryKeyData key = glob.getQueryKeyFactory().readObject(eraseKey);
-         String eraseQos = msgQosData.getClientProperty("__eraseQos", "<qos/>");
+         String eraseQos = msgQosData.getClientProperty("__eraseQos", "<qos/>"); // this will always be xml
          EraseQosServer qos = new EraseQosServer(glob, eraseQos);
+         qos.setQosFormat(sessionInfo.getConnectionQosFormat()); // the client might need JSON
          String[] ret = erase(sessionInfo, key, qos, true);
          if (ret != null && ret.length > 0)
             return ret[0];
@@ -1516,7 +1534,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
       else {
          PublishQosServer qos = new PublishQosServer(glob, msgQosData);
          // Since xmlBlaster 1.6: We need to serialize and replace the original Global with ServerScope
-         MsgUnit msgUnit = new MsgUnit(glob, updateKey.getData().toXml(), content, qos.getData().toXml());
+         MsgUnit msgUnit = new MsgUnit(glob, updateKey.getData().toXml(), content, qos.getData().serialize());
          //MsgUnit msgUnit = new MsgUnit(updateKey.getData(), content, qos.getData());
          return publish(sessionInfo, msgUnit, true);
       }
@@ -1588,12 +1606,12 @@ public final class RequestBroker extends NotificationBroadcasterSupport
     	 final boolean testResponse = false;
     	 if (testResponse) {
              log.severe("TESTING CODE IS ACTIVE");
-             StatusQosData statRetQos = new StatusQosData(glob, MethodName.PUBLISH);
+             StatusQosData statRetQos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(),MethodName.PUBLISH);
              statRetQos.setStateInfo("TEST RESPONSE ONLY!");
              statRetQos.setKeyOid(msgUnit.getKeyOid());
              statRetQos.setState(Constants.STATE_OK);
              statRetQos.setRcvTimestamp(publishQos.getRcvTimestamp());
-             return new PublishReturnQos(glob, statRetQos).toXml();
+             return new PublishReturnQos(glob, statRetQos).serialize();
     	 }
     	  
          if (msgUnit == null) {
@@ -1659,7 +1677,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                                I_Checkpoint cp = glob.getCheckpointPlugin();
                                if (cp != null)
                                   cp.passingBy(I_Checkpoint.CP_PUBLISH_ACK, msgUnit, null, null);
-                               return publishReturnQos.toXml();
+                               return publishReturnQos.serialize();
                             }
                          }
                       }
@@ -1675,7 +1693,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                                publishReturnQos = ret.getPublishReturnQos();
                                if (ret.getNodeMasterInfo().isDirtyRead() == false) {
                                   if (log.isLoggable(Level.FINE)) log.fine("Message " + msgKeyData.getOid() + " forwarded to master " + ret.getNodeMasterInfo().getId() + ", dirtyRead==false nothing more to do");
-                                  return publishReturnQos.toXml();
+                                  return publishReturnQos.serialize();
                                }
                                // else we publish it locally as well (dirty read!)
                             }
@@ -1806,7 +1824,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                            I_Checkpoint cp = glob.getCheckpointPlugin();
                            if (cp != null)
                               cp.passingBy(I_Checkpoint.CP_PUBLISH_ACK, msgUnit, null, null);
-                           return publishReturnQos.toXml();
+                           return publishReturnQos.serialize();
                         }
                         /*
                         if (publishReturnQos != null) {
@@ -1834,7 +1852,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                            publishReturnQos = ret.getPublishReturnQos();
                            if (ret.getNodeMasterInfo().isDirtyRead() == false) {
                               if (log.isLoggable(Level.FINE)) log.fine("Message " + msgKeyData.getOid() + " forwarded to master " + ret.getNodeMasterInfo().getId() + ", dirtyRead==false nothing more to do");
-                              return publishReturnQos.toXml();
+                              return publishReturnQos.serialize();
                            }
                            // else we publish it locally as well (dirty read!)
                         }
@@ -1899,7 +1917,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          }
 
          if (publishReturnQos == null) {  // assert only
-            StatusQosData qos = new StatusQosData(glob, MethodName.PUBLISH);
+            StatusQosData qos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(), MethodName.PUBLISH);
             qos.setKeyOid(msgKeyData.getOid());
             qos.setState(Constants.STATE_OK);
             publishReturnQos = new PublishReturnQos(glob, qos);
@@ -1914,7 +1932,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                cp.passingBy(I_Checkpoint.CP_PUBLISH_ACK, msgUnit, null, null);
          }
 
-         return publishReturnQos.toXml(); // Use the return value of the cluster master node
+         return publishReturnQos.serialize(); // Use the return value of the cluster master node
       }
       catch (XmlBlasterException e) {
          if (log.isLoggable(Level.FINE)) log.fine("Throwing exception in publish: " + e.toXml()); // Remove again
@@ -2031,7 +2049,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          if (log.isLoggable(Level.FINER)) log.finer("Entering " + (isClusterUpdate?"cluster update message ":"") +
                 "erase(oid='" + xmlKey.getOid() + "', queryType='" + xmlKey.getQueryType() +
                 "', query='" + xmlKey.getQueryString() + "') client '" + sessionInfo.getLoginName() + "' ...");
-         if (log.isLoggable(Level.FINEST)) log.finest("Entering " + (isClusterUpdate?"cluster update message ":"") + xmlKey.toXml() + eraseQos.toXml());
+         if (log.isLoggable(Level.FINEST)) log.finest("Entering " + (isClusterUpdate?"cluster update message ":"") + xmlKey.toXml() + eraseQos.serialize());
 
          String[] oids = queryMatchingTopics(sessionInfo, xmlKey, eraseQos.getData());
          Set oidSet = new HashSet(oids.length);  // for return values (TODO: change to TreeSet to maintain order)
@@ -2099,13 +2117,13 @@ public final class RequestBroker extends NotificationBroadcasterSupport
          // Build the return values ...
          String[] oidArr = new String[oidSet.size()];
          //oidSet.toArray(oidArr);
-         StatusQosData qos = new StatusQosData(glob, MethodName.ERASE);
+         StatusQosData qos = new StatusQosData(glob, sessionInfo.getConnectionQosFormat(), MethodName.ERASE);
          qos.setState(Constants.STATE_OK);
          Iterator it = oidSet.iterator();
          int ii = 0;
          while (it.hasNext()) {
             qos.setKeyOid((String)it.next());
-            oidArr[ii++] = qos.toXml();
+            oidArr[ii++] = qos.serialize();
          }
          return oidArr;
       }
@@ -2634,6 +2652,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
       return glob.getProperty().getProperties().size();
    }
    /** @deprecated Is not supported anymore */
+   @Deprecated
    public String getSyspropList() {
       java.util.Properties props = glob.getProperty().getProperties();
       StringBuffer sb = new StringBuffer(props.size()*30);
@@ -3090,7 +3109,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
                public I_Entry intercept(final I_Entry entry, I_Storage storage) {
                   try {
                      final long currMsgUnitId = entry.getUniqueId();
-                     final Long currMsgUnitIdL = new Long(currMsgUnitId);
+                     final Long currMsgUnitIdL = Long.valueOf(currMsgUnitId);
 
                      // Process the history queue of this topic if the messagUnit is referenced
                      int before = foundInHistoryQueue.size() + notFoundInHistoryQueue.size();

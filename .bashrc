@@ -126,6 +126,11 @@ if [ -d ${XMLBLASTER_HOME} ]; then
 
    #CLASSPATH=${XMLBLASTER_HOME}/lib/cpptasks.jar:${CLASSPATH}
 
+   # Jackson
+   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/jackson-core-2.19.2.jar
+   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/jackson-databind-2.19.2.jar
+   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/jackson-annotations-2.19.2.jar
+
    # Mail support
    CLASSPATH=${XMLBLASTER_HOME}/lib/mail.jar:${CLASSPATH}
    CLASSPATH=${XMLBLASTER_HOME}/lib/activation.jar:${CLASSPATH}
@@ -188,10 +193,10 @@ if [ -d ${XMLBLASTER_HOME} ]; then
    CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/org.eclipse.paho.client.mqttv3-1.2.5.jar
    CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/org.eclipse.paho.mqttv5.client-1.2.5.jar
 
+   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/Java-WebSocket-1.6.0.jar
+
    # quartz scheduler
-   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/quartz/quartz-all-1.6.5.jar
-   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/quartz/commons-dbcp-1.2.2.jar
-   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/quartz/commons-pool-1.3.jar
+   CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/quartz/quartz-2.3.2-full.jar
    CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/commons-collections-3.2.jar
 
    CLASSPATH=$CLASSPATH:${XMLBLASTER_HOME}/lib/naming-common.jar

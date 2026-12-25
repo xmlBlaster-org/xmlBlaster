@@ -9,6 +9,8 @@ package org.xmlBlaster.util.qos;
 import java.util.Properties;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.Global.FactoryType;
+import org.xmlBlaster.util.JacksonUtils;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.XmlBuffer;
 import org.xmlBlaster.util.def.Constants;
@@ -47,8 +49,9 @@ public final class DisconnectQosSaxFactory extends org.xmlBlaster.util.XmlQoSBas
    /**
     * Parses the given xml Qos and returns a DisconnectQosData holding the data. 
     * Parsing of disconnect() QoS is supported here.
-    * @param the XML based ASCII string
+    * @param xmlQos the <b>XML</b> based ASCII string
     */
+   @Override
    public synchronized DisconnectQosData readObject(String xmlQos) throws XmlBlasterException {
       if (xmlQos == null) {
          xmlQos = "<qos/>";
@@ -103,7 +106,7 @@ public final class DisconnectQosSaxFactory extends org.xmlBlaster.util.XmlQoSBas
       if (name.equalsIgnoreCase("deleteSubjectQueue")) {
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            this.disconnectQosData.deleteSubjectQueue(new Boolean(tmp).booleanValue());
+            this.disconnectQosData.deleteSubjectQueue(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -111,7 +114,7 @@ public final class DisconnectQosSaxFactory extends org.xmlBlaster.util.XmlQoSBas
       if (name.equalsIgnoreCase("clearSessions")) {
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            this.disconnectQosData.clearSessions(new Boolean(tmp).booleanValue());
+            this.disconnectQosData.clearSessions(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }

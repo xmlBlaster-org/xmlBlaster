@@ -83,13 +83,6 @@
       <attribute id='port'>7601</attribute>
    </plugin>
 
-   <!-- ProtocolPlugin[IOR][1.0]=org.xmlBlaster.protocol.corba.CorbaDriver -->
-   <plugin create='false' id='IOR' className='org.xmlBlaster.protocol.corba.CorbaDriver'>
-      <action do='LOAD' onStartupRunlevel='4' sequence='30'
-              onFail='resource.configuration.pluginFailed'/>
-      <action do='STOP' onShutdownRunlevel='3' sequence='40'/>   
-   </plugin>
-
    <!-- ProtocolPlugin[STOMP][1.0] for iPad and iPhone, port: 61613 -->
    <plugin create='false' id='STOMP' className='org.xmlBlaster.protocol.stomp.XbStompDriver'>
       <action do='LOAD' onStartupRunlevel='4' sequence='35'
@@ -107,19 +100,20 @@
       <!--<attribute id='hostname'>0.0.0.0</attribute>-->
    </plugin>
 
+   <!-- ProtocolPlugin[WEBSOCKET][1.0] for WebSocket clients port=3414 -->
+   <plugin create='false' id='WEBSOCKET' className='org.xmlBlaster.protocol.websocket.WebSocketDriver'>
+      <action do='LOAD' onStartupRunlevel='4' sequence='20'
+              onFail='resource.configuration.pluginFailed'/>
+      <action do='STOP' onShutdownRunlevel='3' sequence='50'/>
+      <attribute id='port'>3414</attribute>
+      <attribute id='hostname'>localhost</attribute>
+   </plugin>
+
    <!-- ProtocolPlugin[XMLRPC][1.0]=org.xmlBlaster.protocol.xmlrpc.XmlRpcDriver -->
    <plugin create='false' id='XMLRPC' className='org.xmlBlaster.protocol.xmlrpc.XmlRpcDriver'>
       <action do='LOAD' onStartupRunlevel='4' sequence='40'/> 
       <action do='STOP' onShutdownRunlevel='3' sequence='30'/>   
    </plugin>
-
-   <!-- ProtocolPlugin[RMI][1.0]=org.xmlBlaster.protocol.rmi.RmiDriver -->
-<!--
-   <plugin create='true' id='RMI' className='org.xmlBlaster.protocol.rmi.RmiDriver'>
-      <action do='LOAD' onStartupRunlevel='4' sequence='50' />
-      <action do='STOP' onShutdownRunlevel='3' sequence='20'/>   
-   </plugin>
--->
 
    <!-- General EMAIL SMTP client service, see http://www.xmlblaster.org/xmlBlaster/doc/requirements/protocol.email.html -->
    <!-- needed by 'email' plugin and 'CbProtocolPlugin[email][1.0]' plugin -->

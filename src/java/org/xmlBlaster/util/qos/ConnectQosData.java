@@ -15,6 +15,7 @@ import org.xmlBlaster.authentication.plugins.I_ClientPlugin;
 import org.xmlBlaster.authentication.plugins.I_SecurityQos;
 import org.xmlBlaster.client.PluginLoader;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.cluster.NodeId;
@@ -117,26 +118,38 @@ public final class ConnectQosData extends QosData implements java.io.Serializabl
       this(glob, null, null, null);
       initialize(glob);
    }
-   
+
+   public ConnectQosData(Global glob, I_ConnectQosFactory factory) throws XmlBlasterException {
+      this(glob, factory, null, null);
+      initialize(glob);
+   }
+
    /**
     * Constructs the specialized quality of service object for a connect() or connect-return call. 
     * NOTE: The serialData is not parsed - use the factory for it.
     * NOTE: The security plugin is not initialized, use loadClientPlugin() to do it
     *
     * @param factory The factory which knows how to serialize and parse me
-    * @param serialData The XML based ASCII string (syntax is described in requirement interface.connect)
+    * @param serialData The XML/JSON based ASCII string (syntax is described in requirement interface.connect)
     * @param nodeId The node id with stripped special characters (see Global#getStrippedId)
     */
    public ConnectQosData(Global glob, I_ConnectQosFactory factory, String serialData, NodeId nodeId) throws XmlBlasterException {
       super(glob, serialData, org.xmlBlaster.util.def.MethodName.CONNECT);
-      this.factory = (factory == null) ? this.glob.getConnectQosFactory() : factory;
+      // this.factory = (factory == null) ? this.glob.getConnectQosFactory() : factory;
+      this.factory = (factory == null) ? this.glob.getConnectQosFactory(serialData) : factory;
       this.nodeId = (nodeId == null) ? new NodeId(this.glob.getStrippedId()) : nodeId;
+      //TODO: this SessionQos should could also contatain QosFormat info....
       this.sessionQos = new SessionQos(this.glob); // , this.nodeId); is handled by SessionName depending on client or server side
    }
 
    /**
-    * Constructor for cluster server. 
-    * <p />
+    * Constructor for cluster server.<br> 
+    * NOTE: This Constructor will use make the Server use the default qosFormat.
+    * set in global. Setting the connectionQosFormat via one of the methods listed 
+    * below<br>
+    * {@link ConnectQosData#setConnectionQosFormat(QosFormatEnum)}<br>
+    * {@link ConnectQosData#ConnectQosData(Global, I_ConnectQosFactory, String, NodeId)}
+    * 
     * @param nodeId The the unique cluster node id, supports configuration per node
     */
    public ConnectQosData(Global glob, NodeId nodeId) throws XmlBlasterException {
@@ -153,6 +166,19 @@ public final class ConnectQosData extends QosData implements java.io.Serializabl
       }
    }
 
+
+   public QosFormatEnum getConnectionQosFormat() {
+      return this.factory.getQosFormat();
+   }
+
+   public void setConnectionQosFormat(QosFormatEnum qosFormat) {
+      this.factory = glob.getConnectQosFactory(qosFormat);
+   }
+
+   @Override
+   public void setQosFormat(QosFormatEnum qosFormat) {
+      this.setConnectionQosFormat(qosFormat);
+   }
    /**
     * The subjectQueue is exactly one instance for a subjectId (a loginName), it
     * is used to hold the PtP messages send to this subject.
@@ -766,7 +792,7 @@ public final class ConnectQosData extends QosData implements java.io.Serializabl
     * The number of bytes of stringified qos
     */
    public int size() {
-      return this.toXml().length();
+      return this.serialize().length();
    }
 
    /**
@@ -788,35 +814,64 @@ public final class ConnectQosData extends QosData implements java.io.Serializabl
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * @return An XML/JSON ASCII string
     */
    public String toString() {
-      return toXml();
+      return serialize();
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
     */
-   public String toXml() {
-      return toXml((String)null);
+   public String serialize() {
+      return serialize((String)null);
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
     * <br>
     * @param extraOffset indenting of tags for nice output
-    * @return internal state of the connect QoS as a XML ASCII string
+    * @return internal state of the connect QoS as a XML/JSON ASCII string
     */
-   public String toXml(String extraOffset) {
-      return toXml(extraOffset, (Properties)null);
+   public String serialize(String extraOffset) {
+      return serialize(extraOffset, (Properties)null);
    }
 
-   public String toXml(String extraOffset, Properties props) {
+   /**
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @param extraOffset indenting of tags for nice output
+    * @param flag For example Constants.TOXML_NOSECURITY
+    * @return internal state of the connect QoS as a XML/JSON ASCII string
+    */
+   public String serialize(String extraOffset, Properties props) {
       return this.factory.writeObject(this, extraOffset, props);
    }
    
-   public String toXml(String extraOffset, boolean forceReadable) {
+   /**
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @param extraOffset indenting of tags for nice output
+    * @param forceReadable If true, any base64 is decoded to be more human readable 
+    * @return internal state of the connect QoS as a XML/JSON ASCII string
+    */
+   public String serialize(String extraOffset, boolean forceReadable) {
       Properties props = null;
       if (forceReadable) {
          props = new Properties();

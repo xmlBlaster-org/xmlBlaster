@@ -43,6 +43,7 @@ import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.qos.ClientProperty;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.qos.address.CallbackAddress;
 
 public class MomEventEngine implements I_Callback, I_ChangePublisher {
@@ -151,7 +152,8 @@ public class MomEventEngine implements I_Callback, I_ChangePublisher {
 
       tmp  = info.get("mom.connectQos", (String)null);
       if (tmp != null) {
-         this.connectQos = new ConnectQos(this.glob, this.glob.getConnectQosFactory().readObject(tmp));
+         // this.connectQos = new ConnectQos(this.glob, this.glob.getConnectQosFactory().readObject(tmp));
+         this.connectQos = new ConnectQos(this.glob, I_ConnectQosFactory.parse(this.glob, tmp));
       }
       else {
          this.connectQos = new ConnectQos(this.glob, this.loginName, this.password);
@@ -171,7 +173,7 @@ public class MomEventEngine implements I_Callback, I_ChangePublisher {
             cbAddr.setDispatchPlugin(dispatcherPlugin);
          this.connectQos.addCallbackAddress(cbAddr);
       }
-      log.info("Connecting with qos '" + this.connectQos.toXml() + "'");
+      log.info("Connecting with qos '" + this.connectQos.serialize() + "'");
       this.con = this.glob.getXmlBlasterAccess();
       this.con.connect(this.connectQos, this);
 
@@ -251,7 +253,7 @@ public class MomEventEngine implements I_Callback, I_ChangePublisher {
             PublishQos pubQos = new PublishQos(this.glob);
             ClientPropertiesInfo tmpInfo = new ClientPropertiesInfo(pubQos.getData().getClientProperties(), null);
             InfoHelper.fillInfoWithEntriesFromMap(tmpInfo, attrMap);
-            qos = pubQos.toXml();
+            qos = pubQos.serialize();
          }
          else {
             qos = "<qos/>";
@@ -259,7 +261,7 @@ public class MomEventEngine implements I_Callback, I_ChangePublisher {
       }
       PublishKey pubKey = new PublishKey(this.glob, oid);
       MsgUnit msg = new MsgUnit(this.glob, pubKey.toXml(), message, qos);
-      return this.con.publish(msg).toXml();
+      return this.con.publish(msg).serialize();
    }
 
    public boolean registerAlertListener(I_Update update, Map attrs) throws Exception {

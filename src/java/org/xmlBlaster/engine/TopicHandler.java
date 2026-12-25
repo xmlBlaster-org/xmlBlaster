@@ -41,6 +41,7 @@ import org.xmlBlaster.engine.queuemsg.TopicEntry;
 import org.xmlBlaster.engine.xml2java.XmlKey;
 import org.xmlBlaster.util.I_Timeout;
 import org.xmlBlaster.util.MsgUnit;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.Timeout;
 import org.xmlBlaster.util.Timestamp;
@@ -56,6 +57,8 @@ import org.xmlBlaster.util.key.MsgKeyData;
 import org.xmlBlaster.util.key.QueryKeyData;
 import org.xmlBlaster.util.qos.AccessFilterQos;
 import org.xmlBlaster.util.qos.HistoryQos;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
+import org.xmlBlaster.util.qos.I_StatusQosFactory;
 import org.xmlBlaster.util.qos.MsgQosData;
 import org.xmlBlaster.util.qos.QueryQosData;
 import org.xmlBlaster.util.qos.StatusQosData;
@@ -252,7 +255,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
          this.msgKeyData = msgKeyData;
       }
 
-      if (log.isLoggable(Level.FINEST)) log.finest(ME+": administrativeInitialize()" + publishQos.toXml());
+      if (log.isLoggable(Level.FINEST)) log.finest(ME+": administrativeInitialize()" + publishQos.serialize());
 
       this.creatorSessionName = publishQos.getSender();
       this.topicProperty = publishQos.getTopicProperty();
@@ -267,7 +270,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
             toUnreferenced(true, publishQosServer.isFromPersistenceStore());
          }
          else {
-            toAlive();
+            toAlive(publishQos.getQosFormat());
          }
       }
 
@@ -419,7 +422,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
     * Create or access the cached persistence storage entry of this topic.
     * @return null If no PublishQos is available to create persistent information
     */
-   private TopicEntry persistTopicEntry() throws XmlBlasterException {
+   private TopicEntry persistTopicEntry(QosFormatEnum connectionQosformat) throws XmlBlasterException {
       if (this.topicEntry == null) {
          boolean isNew = false;
          if (this.topicEntry == null) {
@@ -429,6 +432,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
                return null;
             }
             MsgQosData msgQosData = new MsgQosData(serverScope, MethodName.PUBLISH);
+            msgQosData.setQosFormat(connectionQosformat);
             msgQosData.setTopicProperty(this.topicProperty);
             msgQosData.setAdministrative(true);
             msgQosData.touchRcvTimestamp();
@@ -555,7 +559,8 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
       PublishReturnQos publishReturnQos = null;
       MsgQosData msgQosData = null;
 
-      StatusQosData qos = new StatusQosData(serverScope, MethodName.PUBLISH);
+      StatusQosData qos = new StatusQosData(serverScope, publisherSessionInfo.getConnectionQosFormat(), MethodName.PUBLISH);
+
       qos.setKeyOid(this.uniqueKey);
       qos.setState(Constants.STATE_OK);
       qos.setRcvTimestamp(publishQosServer.getRcvTimestamp());
@@ -626,7 +631,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
       }
 
       if (!isAlive()) {
-         toAlive();
+         toAlive(publisherSessionInfo.getConnectionQosFormat());
       }
       if (this.handlerIsNewCreated) {
          // Check all known query subscriptions if the new message fits as well (does it only if TopicHandler is new)
@@ -653,7 +658,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
          msgUnitWrapper = new MsgUnitWrapper(serverScope, msgUnit, this.msgUnitCache, initialCounter, 0, -1);
 
          if (!isAlive()) {
-             toAlive();
+             toAlive(publisherSessionInfo.getConnectionQosFormat());
          }
 
          // Forcing RAM entry temporary (reset in finally below) to avoid performance critical harddisk IO during initialization, every callback/subject/history queue put()/take() is changing the reference counter of MsgUnitWrapper. For persistent messages this needs to be written to harddisk
@@ -749,7 +754,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
            log.warning(ME+": "+e.getMessage());
          }
          else {
-           log.severe(ME+": "+e.getMessage() + " publisher=" + publisherSessionInfo.getSessionName().getAbsoluteName() + " qos=" + msgUnit.getQosData().toXmlReadable());
+           log.severe(ME+": "+e.getMessage() + " publisher=" + publisherSessionInfo.getSessionName().getAbsoluteName() + " qos=" + msgUnit.getQosData().serializeReadable());
            e.printStackTrace();
          }
          throw e;
@@ -817,7 +822,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
    boolean isInMsgStore(MsgUnitWrapper msgUnitWrapper) {
       synchronized(this.msgUnitWrapperUnderConstructionMutex) {
          return this.msgUnitWrapperUnderConstruction == null || this.msgUnitWrapperUnderConstruction.getUniqueId() != msgUnitWrapper.getUniqueId();
-         //return !this.msgUnitWrapperUnderConstruction.containsKey(new Long(msgUnitWrapper.getUniqueId()));
+         //return !this.msgUnitWrapperUnderConstruction.containsKey(Long.valueOf(msgUnitWrapper.getUniqueId()));
       }
    }
 
@@ -1101,7 +1106,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
       }
 
       if (isUnreferenced()) {
-         toAlive();
+         toAlive(sub.getSessionInfo().getConnectionQosFormat());
       }
 
       // will be triggered by ConnectionStatusListener.toAlive() ..
@@ -1789,7 +1794,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
       }
    }
 
-   private void toAlive() throws XmlBlasterException {
+   private void toAlive(QosFormatEnum qosFormat) throws XmlBlasterException {
       if (log.isLoggable(Level.FINER)) log.finer(ME+": Entering toAlive(oldState="+getStateStr()+")");
       if (isAlive()) {
          return;
@@ -1810,7 +1815,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
          }
       }
 
-      persistTopicEntry();
+      persistTopicEntry(qosFormat);
       initMsgDistributorPlugin();
       this.state = ALIVE;
    }
@@ -1889,7 +1894,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
 
       // On administrative startup
       if (oldState == UNDEF || oldState == UNCONFIGURED) {
-         persistTopicEntry();
+         persistTopicEntry(QosFormatEnum.XML); // formats will be adapted when the messages get published
       }
       return notifyList;
    }
@@ -2167,10 +2172,10 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
                         log.finer("Don't send ERASE notify for topic " + getId() + " to subscriber " + sub.getSessionName() + " as want notify==false");
                      continue;
                   }
-
+                  QosFormatEnum qosFormat = sub.getSessionInfo().getConnectionQosFormat();
                   org.xmlBlaster.client.key.PublishKey pk = new org.xmlBlaster.client.key.PublishKey(serverScope,
                                                             Constants.EVENT_OID_ERASEDTOPIC/*+":"+getUniqueKey()*/, "text/plain", "1.0");
-                  org.xmlBlaster.client.qos.PublishQos pq = new org.xmlBlaster.client.qos.PublishQos(serverScope);
+                  org.xmlBlaster.client.qos.PublishQos pq = new org.xmlBlaster.client.qos.PublishQos(serverScope, qosFormat);
                   pq.setState(Constants.STATE_ERASED);
                   pq.setVolatile(true);
                   pq.setSender(sessionName);
@@ -2183,7 +2188,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
                   if (eraseKey != null) // To have all attributes for cluster slaves getting forwarded the erase
                      pq.addClientProperty("__eraseKey", eraseKey.toXml());
                   if (eraseQos != null) // To have all attributes for cluster slaves getting forwarded the erase
-                     pq.addClientProperty("__eraseQos", eraseQos.toXml());
+                     pq.addClientProperty("__eraseQos", eraseQos.serialize());
                   if (i==0) {
                      TopicProperty topicProperty = new TopicProperty(serverScope);
                      //topicProperty.setDestroyDelay(destroyDelay);
@@ -2579,7 +2584,7 @@ public final class TopicHandler implements I_Timeout, TopicHandlerMBean //, I_Ch
       if (qos == null || qos.length() == 0 || qos.equalsIgnoreCase("String"))
          uq = new UnSubscribeQos(serverScope);
       else
-         uq = new UnSubscribeQos(serverScope, serverScope.getQueryQosFactory().readObject(qos));
+         uq = new UnSubscribeQos(serverScope, I_QueryQosFactory.parse(serverScope, qos));
       UnSubscribeQosServer uqs = new UnSubscribeQosServer(serverScope, uq.getData());
       String[] ret = serverScope.getRequestBroker().unSubscribe(sessionInfo, uk.getData(), uqs);
 

@@ -6,6 +6,7 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.util.qos;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.def.PriorityEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.property.PropEntry;
@@ -107,6 +108,16 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
    public transient final static boolean DEFAULT_forceDestroy = false;
    private PropBoolean forceDestroy = new PropBoolean(DEFAULT_forceDestroy);
 
+   /**
+    * Throw the message away for a receiver which is not in ALIVE connection state.
+    * Defaults to false.
+    * <p />
+    * See {@link org.xmlBlaster.client.qos.PublishQos#setDropOnPolling(boolean)}
+    * for the detailed semantics and how it relates to a message's lifeTime and forceDestroy.
+    */
+   public transient final static boolean DEFAULT_dropOnPolling = false;
+   private PropBoolean dropOnPolling = new PropBoolean(DEFAULT_dropOnPolling);
+
    /** The priority of the message */
    private PriorityEnum priority = PriorityEnum.NORM_PRIORITY;
    private boolean priorityIsModified = false;
@@ -128,6 +139,9 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
       this(glob, null, null, methodName);
    }
 
+   public MsgQosData(Global glob, QosFormatEnum qosFormat, MethodName methodName) {
+      this(glob, glob.getMsgQosFactory(qosFormat), null, methodName);
+   }
    /**
     * Constructs the specialized quality of service object for a publish() or update() call.
     * @param the XML based ASCII string
@@ -147,11 +161,19 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
    /**
     * Constructs the specialized quality of service object for a publish() call.
     * For internal use only, this message is sent from the persistence layer
-    * @param the XML based ASCII string
+    * @param serialData XML/JSON based ASCII string
     */
    public MsgQosData(Global glob, I_MsgQosFactory factory, String serialData, MethodName methodName) {
       super(glob, serialData, methodName);
-      this.factory = (factory == null) ? this.glob.getMsgQosFactory() : factory;
+      this.factory = (factory == null) ? this.glob.getMsgQosFactory(serialData) : factory;
+   }
+
+   public void setQosFormat(QosFormatEnum qosFormat) {
+      this.factory = glob.getMsgQosFactory(qosFormat);
+   }
+
+   public QosFormatEnum getQosFormat() {
+      return this.factory.getQosFormat();
    }
 
    /**
@@ -528,6 +550,31 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
    }
 
    /**
+    * Throw the message away for a receiver which is not in ALIVE connection state.
+    * <p />
+    * See {@link org.xmlBlaster.client.qos.PublishQos#setDropOnPolling(boolean)}
+    * for the detailed semantics.
+    *
+    * @param dropOnPolling true The message is discarded when the receiver is not ALIVE<br />
+    *        false Normal queueing behavior (default)
+    * @see <a href="http://www.xmlblaster.org/xmlBlaster/doc/requirements/engine.qos.publish.dropOnPolling.html">The engine.qos.publish.dropOnPolling requirement</a>
+    */
+   public void setDropOnPolling(boolean dropOnPolling) {
+      this.dropOnPolling.setValue(dropOnPolling);
+   }
+
+   /**
+    * @return true/false, defaults to false
+    */
+   public boolean isDropOnPolling() {
+      return this.dropOnPolling.getValue();
+   }
+
+   public PropBoolean getDropOnPollingProp() {
+      return this.dropOnPolling;
+   }
+
+   /**
     * Get all the destinations of this message.
     * This should only be used with PTP style messaging<br />
     * Check <code>if (isPtp()) ...</code> before calling this method
@@ -689,26 +736,40 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
-    * @return internal state of the message QoS as a XML ASCII string
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @return internal state of the message QoS as a XML/JSON ASCII string
     */
-   public String toXml() {
-      return toXml((String)null, (Properties)null);
+   public String serialize() {
+      return serialize((String)null, (Properties)null);
    }
 
-   public String toXml(String extraOffset) {
-      return toXml(extraOffset, (Properties)null);
+   /**
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @param extraOffset indenting of tags for nice output (no effect on JSON)
+    * @return internal state of the message QoS as a XML/JSON ASCII string
+    */
+   public String serialize(String extraOffset) {
+      return serialize(extraOffset, (Properties)null);
    }
    
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * <br>
-    * @param extraOffset indenting of tags for nice output
-    * @param forceReadable If true, any base64 is decoded to be more human readable 
-    * @return internal state of the message QoS as a XML ASCII string
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @param extraOffset indenting of tags for nice output (no effect on JSON)
+    * @return internal state of the message QoS as a XML/JSON ASCII string
     */
-   public String toXml(String extraOffset, Properties props) {
+   public String serialize(String extraOffset, Properties props) {
       return this.factory.writeObject(this, extraOffset, props);
    }
 
@@ -727,6 +788,7 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
             newOne.lifeTime = (PropLong)this.lifeTime.clone();
             newOne.administrative = (PropBoolean)this.administrative.clone();
             newOne.forceDestroy = (PropBoolean)this.forceDestroy.clone();
+            newOne.dropOnPolling = (PropBoolean)this.dropOnPolling.clone();
          }
          return newOne;
       //}
@@ -744,7 +806,7 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
    }
    
    public String toString() {
-	   return toXml();
+	   return serialize();
    }
 
    public static void main(String[] args) {

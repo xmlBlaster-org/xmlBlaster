@@ -9,6 +9,7 @@ import java.util.Properties;
 
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.qos.I_StatusQosFactory;
 import org.xmlBlaster.util.qos.StatusQosData;
 import org.xmlBlaster.util.def.MethodName;
 
@@ -33,10 +34,10 @@ public final class UnSubscribeReturnQos
    private final StatusQosData statusQosData;
 
    /**
-    * Constructor which parses XML string. 
+    * Constructor which parses XML/JSON string. 
     */
-   public UnSubscribeReturnQos(Global glob, String xmlQos) throws XmlBlasterException {
-      this.statusQosData = glob.getStatusQosFactory(MethodName.UNSUBSCRIBE).readObject(xmlQos);
+   public UnSubscribeReturnQos(Global glob, String serialData) throws XmlBlasterException {
+      this.statusQosData = I_StatusQosFactory.parse(glob, serialData, MethodName.UNSUBSCRIBE);;
       this.statusQosData.setMethod(MethodName.UNSUBSCRIBE);
    }
 
@@ -80,22 +81,22 @@ public final class UnSubscribeReturnQos
    }
 
    /**
-    * @see #toXml(String)
+    * @see #serialize(String)
     */
-   public String toXml() {
-      return toXml((String)null);
+   public String serialize() {
+      return serialize((String)null);
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
     * @param extraOffset indenting of tags for nice output
-    * @return The XML representation
+    * @return The XML/JSON representation
     */
-   public String toXml(String extraOffset) {
-      return this.statusQosData.toXml(extraOffset, (Properties)null);
+   public String serialize(String extraOffset) {
+      return this.statusQosData.serialize(extraOffset, (Properties)null);
    }
 
    public String toString() {
-      return toXml(null);
+      return serialize(null);
    }
 }

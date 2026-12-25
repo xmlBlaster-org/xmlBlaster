@@ -67,7 +67,7 @@ TODO
    <!-- C++/C user guide: http://ant-contrib.sourceforge.net/cc.html -->
    <taskdef resource="cpptasks.tasks"> <!-- cc defineset compiler linker -->
       <classpath>
-         <pathelement location="lib/ant/cpptasks.jar" /> <!-- not supported, use: ant -lib lib/ant/cpptasks.jar ... --> 
+         <pathelement location="lib/ant/cpptasks.jar" /> <!-- not supported, use: ant -lib lib/ant/cpptasks.jar ... -->
       </classpath>
    </taskdef>
    <typedef resource="cpptasks.types"/>
@@ -118,6 +118,7 @@ TODO
    <property name="req.dir" value="./doc/requirements"/>
    <property name="docbookReq.dir" value="./doc/docbookReq"/>
    <property name="packages" value="org.xmlBlaster.*"/>
+   <property name="JUnit6.dir" value="testsuite/src/java/org/xmlBlaster/test"/>
 
    <!-- The document root of the servlet engine (deploy dir for war files): -->
    <!-- "${user.home}/jakarta-tomcat" -->
@@ -130,11 +131,6 @@ TODO
    <property name="WWW_ROOT"             value="${TOMCAT_HOME}/webapps"/>
    <property name="demo.http.dir"        value="${demo.dir}/http"/>
    <property name="WEB-INF"              value="${demo.http.dir}/WEB-INF"/>
-
-   <property name="idl" value="org.xmlBlaster.protocol.corba"/>
-   <property name="idl.class" value="org.jacorb.idl.parser"/>
-   <property name="idl.dir" value="./src/java/org/xmlBlaster/protocol/corba"/>
-   <property name="idl.file" value="${xmlBlaster.home}/${idl.dir}/xmlBlaster.idl" />
 
    <property name="build.dir" value="./build.tmp"/>
    <property name="build.src" value="${build.dir}/src"/>
@@ -150,45 +146,29 @@ TODO
    <property name="report.dir" value="./doc/test/report"/> <!-- junit HTML report -->
    <property name="report.absolutdir" value="${xmlblaster_absolute_home}/doc/test/report/html"/>
    <!-- property name="report.htmlfile" value="${report.absolutdir}/junit-noframes.html"/ -->
-   <property name="report.htmlfile" value="${report.absolutdir}/index.html"/>
+   <property name="report.htmlfile" value="${report.absolutdir}/junit-noframes.html"/> <!-- frame based report is broken -->
 
    <property name="cp.j2ee" value="lib/connector.jar:lib/jaas.jar:lib/jta-spec1_0_1.jar:lib/javax.jms.jar:lib/ejb2.0.jar"/>
    <property name="cp.xml" value="lib/omquery.jar:lib/xtdash.jar"/>
-   <property name="cp.orb" value="lib/miniJacorb.jar:lib/jacorb/idl.jar:lib/jacorb/jacorb.jar:lib/jacorb/logkit-1.2.jar:lib/jacorb/avalon-framework-4.1.5.jar"/>
-   <property name="cp.core" value="lib/remotecons.jar:lib/joda-time.jar:lib/servlet.jar:lib/junit.jar:lib/xmlunit.jar:${JAVA_HOME}/lib/tools.jar:lib/gnu-regexp.jar:lib/commons-codec.jar:lib/commons-lang-2.4.jar:lib/quartz/commons-dbcp-1.2.2.jar:lib/quartz/commons-pool-1.3.jar:lib/quartz/quartz-all-1.6.5.jar:lib/commons-collections-3.2.jar"/>
+   <property name="cp.core" value="lib/remotecons.jar:lib/joda-time.jar:lib/servlet.jar:lib/xmlunit.jar:${JAVA_HOME}/lib/tools.jar:lib/gnu-regexp.jar:lib/commons-codec.jar:lib/commons-lang-2.4.jar:lib/quartz/quartz-2.3.2-full.jar:lib/commons-collections-3.2.jar:lib/junit-platform-console-standalone-6.0.3.jar"/>
 
    <property name="cp.xmlrpc3" value="lib/xmlrpc3/commons-logging-1.1.jar:lib/xmlrpc3/ws-commons-util-1.0.2.jar:lib/xmlrpc3/xmlrpc-client-3.1.1.jar:lib/xmlrpc3/xmlrpc-common-3.1.1.jar:lib/xmlrpc3/xmlrpc-server-3.1.1.jar"/>
-   <property name="cp.other" value="lib/mail.jar:lib/activation.jar:lib/batik/batik.jar:lib/batik/js.jar:lib/jax.jar:lib/jhotdraw.jar:lib/naming-common.jar:lib/naming-java.jar:lib/commons-logging.jar:lib/log4j.jar:lib/jzlib.jar"/>
+   <property name="cp.other" value="lib/jakarta.mail-2.0.1.jar:lib/jakarta.activation-2.0.1.jar:lib/batik/batik.jar:lib/batik/js.jar:lib/jax.jar:lib/jhotdraw.jar:lib/naming-common.jar:lib/naming-java.jar:lib/commons-logging.jar:lib/log4j-api-2.16.0.jar:lib/log4j-1.2-api-2.16.0.jar:lib/log4j-core-2.16.0.jar:lib/jzlib.jar"/>
    <property name="cp.db" value="lib/postgresql.jar:lib/hsqldb.jar:lib/mysql-connector-java-3.0.8-stable-bin.jar/"/>
    <property name="cp.xpath" value="lib/jaxen.jar"/>
    <property name="cp.test" value="${testsuite.java.dir}:lib/testsuite.jar"/>
+   <property name="cp.jackson" value="lib/jackson-annotations-2.19.2.jar:lib/jackson-core-2.19.2.jar:lib/jackson-databind-2.19.2.jar"/>
    <property name="cp.wrapper" value="lib/wrapper.jar"/>
    <property name="cp.jmx" value="lib/jmxri.jar:lib/jmxtools.jar:lib/jmxremote.jar:lib/mx4j-tools.jar:lib/mx4j-impl.jar"/>
    <property name="cp.javacup" value="lib/java_cup.jar"/>
    <property name="cp.stomp" value="lib/stompconnect-1.0.jar"/>
    <property name="cp.mqtt" value="lib/org.eclipse.paho.client.mqttv3-1.2.5.jar:lib/org.eclipse.paho.mqttv5.client-1.2.5.jar"/>
-
-   <!--
-   <property name="soap.dir" value="./src/java/org/xmlBlaster/protocol/soap"/>
-   <property name="soapdeploy.dir" value="./demo/soap"/>
-   <property name="soaplib.dir" value="lib/soap"/>
-   <property name="cp.soap" value="${soaplib.dir}/jdom.jar:${soaplib.dir}/log4j-core.jar:${soaplib.dir}/log4j.jar:${soaplib.dir}/saw.jar:${soaplib.dir}/soap.jar:${soaplib.dir}/xerces.jar"/>
-   <property name="cp" value="${cp.j2ee}:${cp.xml}:${cp.orb}:${cp.core}:${cp.other}:${cp.db}:${cp.xpath}:${cp.test}:${cp.soap}:${cp.wrapper}:${cp.jmx}:${cp.javacup}"/>
-   -->
-   <property name="cp" value="${cp.j2ee}:${cp.xml}:${cp.orb}:${cp.core}:${cp.other}:${cp.db}:${cp.xpath}:${cp.test}:${cp.wrapper}:${cp.jmx}:${cp.javacup}:${cp.xmlrpc3}:${cp.stomp}:${cp.mqtt}"/>
+   <property name="cp.websocket" value="lib/Java-WebSocket-1.6.0.jar"/>
+   <property name="cp" value="${cp.j2ee}:${cp.xml}:${cp.core}:${cp.other}:${cp.db}:${cp.xpath}:${cp.test}:${cp.wrapper}:${cp.jmx}:${cp.javacup}:${cp.xmlrpc3}:${cp.stomp}:${cp.mqtt}:${cp.websocket}:${cp.jackson}"/>
    <property name="CXX" value="cxx"/>  <!-- for ORBIX 2000 (for the newer orbix EA 5.1 it should be empty (set in build.properties) -->
 
    <property name="svnversion.exe" value="svnversion"/>  <!-- On UNIX: /usr/bin/svnversion -->
    <property name="git.exe" value="git"/>
-   <!--
-   <path id="svn.classpath">
-         <pathelement location="${svnant.jar}" />
-         <pathelement location="${svnClientAdapter.jar}" />
-         <pathelement location="${svnjavahl.jar}" />
-   </path>
-   <taskdef resource="svntask.properties" classpathref="svn.classpath"/>
-   -->
-
 
    <!-- for the embedded java devices (j2me) : the WTK TOOLKIT -->
    <condition property="J2ME_HOME" value="${env.J2ME_HOME}">
@@ -205,22 +185,15 @@ TODO
    <property name="cpp.debug" value="true" />
    <property name="chmod.fail" value="true" />
 
-   <property name="COMPILE_CORBA_PLUGIN" value="0" />   <!-- Add the Corba protocol plugin -->
    <property name="COMPILE_SOCKET_PLUGIN" value="1" />  <!-- Add the C socket library wrapper plugin? -->
 
    <property name="CPP_LINK" value="shared"/>  <!-- link a shared (DLL) C++ client library xmlBlaster/lib/libxmlBlasterClient.so -->
    <property name="src.cpp.dir" value="./src/c++"/>
    <property name="build.src.cpp.dir" value="${build.src}/c++"/>
-   <property name="CORBACPP_VER" value=""/> <!-- 2.3.7 -->
-   <property name="CORBACPP_HOME" value="/opt/ACE_wrappers/TAO"/> <!-- /opt/local/mico -->
    <property name="xerces.include.dir" value="/usr/include"/>  <!-- Assumes ./xercesc subdirectory -->
    <property name="xerces.lib.dir" value="/usr/lib"/>
    <property name="xerces.lib.name" value="xerces-c"/>  <!-- On Windows it is xerces-c_2 -->
    <property name="thread.impl" value="OMNITHREAD" /> <!-- Default setting is OMNITHREAD -->
-   <property name="corba.product" value="TAO" /> <!-- Setting default CORBA to "TAO" -->
-   <property name="ORBIX_LIBS" value="it_art,it_ifc,it_naming,it_poa" /> <!-- The necessary libs for ORBIX C++ clients -->
-   <property name="OMNIORB_LIBS" value="omniORB4,omnithread" /> <!-- The necessary libs for omniORB C++ clients -->
-   <property name="ORBACUS_LIBS" value="CosNaming,IDL,OB,JTC" /> <!-- The necessary libs for ORBACUS C++ clients -->
 
    <property name="src.csharp.dir" value="./src/csharp"/>
    <property name="csharp.debug" value="true" />
@@ -362,7 +335,7 @@ TODO
       <compilerarg value="${CFLAGS3}" if="CFLAGS3" />
   </compiler>
 
-  <!-- 
+  <!--
     Standard Mac OS X PreProcessor defines:
           _GLIBCXX_DEBUG=1
           _GLIBCXX_DEBUG_PEDANTIC=1
@@ -400,7 +373,6 @@ TODO
       <echo message="   all         --> generates xmlBlaster.jar (including demo and testsuite classes)"/>
       <echo message="   dist        --> generates the xmlBlaster distribution to run as a server"/>
       <echo message="         -DADD_HSQLDB=false    hsqldb.jar, for embedded database support [true]"/>
-      <echo message="         -DADD_CORBA=false     jacorb.jar, for CORBA support [true]"/>
       <echo message="         -DADD_XMLRPC=false    commons-logging-1.1.jar ws-commons-util-1.0.2.jar xmlrpc-client-3.1.1.jar xmlrpc-common-3.1.1.jar xmlrpc-server-3.1.1.jar, for XMLRPC support [true]"/>
       <echo message="         -DADD_SNMP=false      jax.jar, for SNMP support [false]"/>
       <echo message="         -DADD_EMAIL=false     no EMAIL support [true]"/>
@@ -428,9 +400,8 @@ TODO
       <echo message=""/>
       <echo message="   dist-client --> create for a typical client the necessary xmlBlasterClient.jar file"/>
       <echo message="         -DADD_HSQLDB=false    does not add hsqldb.jar, no embedded database support [true]"/>
-      <echo message="         -DADD_CORBA=false     does not add jacorb.jar, no CORBA support for clients [true]"/>
       <echo message="         -DADD_XMLRPC=false    does not add xmlrpc.jar, no XMLRPC support for clients [true]"/>
-      <echo message="         -DADD_EMAIL=true      mail.jar,activaton.jar, for EMAIL support [false]"/>
+      <echo message="         -DADD_EMAIL=true      jakarta.mail-2.0.1.jar,activaton.jar, for EMAIL support [false]"/>
       <echo message="         -DADD_SNMP=false      does not add jax.jar, no SNMP support for clients [false]"/>
       <echo message="         -DADD_PROP=[property file] Adds your customized xmlBlaster.properties file"/>
       <echo message="         -DADD_LOGGINGPROP=[property file] Adds your customized logging.properties file"/>
@@ -439,11 +410,11 @@ TODO
       <echo message=""/>
       <echo message=" C++: Use '-DCPP_LINK=static' to create static libs, default are shared libraries .so,.dll,.sl,.dylib"/>
       <echo message="   cpp-lib     --> generates C++ libxmlBlasterClient.sl (shared library .so .sl .dll)"/>
-      <echo message="                   Check build.properties settings for C++ CORBA and C++ XML libraries"/>
+      <echo message="                   Check build.properties settings for C++ XML libraries"/>
       <echo message="   cpp-test    --> generates C++ test clients"/>
       <echo message="   cpp-demo    --> generates C++ demo clients"/>
       <echo message="   cpp         --> builds cpp-lib, cpp-test and cpp-demo"/>
-      <echo message="   cpp-clean   --> cleans up C++ generated files (object files, corba files etc)"/>
+      <echo message="   cpp-clean   --> cleans up C++ generated files (object files etc)"/>
       <echo message="   cpp-delete  --> like 'cpp-clean', but delete shared library and C++ test clients as well"/>
       <echo message=""/>
       <echo message=" C:   Use '-DC_LINK=static' to create static libs, default are shared libraries .so,.dll,.sl,.dylib"/>
@@ -463,7 +434,11 @@ TODO
       <echo message="   report      --> after 'runTests' you can generate a HTML report"/>
       <echo message="                   into xmlBlaster/doc/test/report/html/junit-noframes.html"/>
       <echo message="   runTestsAndReport --> does both of above"/>
-      <echo message="   -Dtest.class=nameOfTestClass  runJunit --> run junit on the specifyed testclass"/>
+      <echo message="   runTestsQuick --> compiles and starts xmlBlaster and runs all JUNIT tests except cluster and stress Tests"/>
+      <echo message="   -Dtest.class=nameOfTestClass runtTestWithServer --> "/>
+      <echo message="                   starts xmlBlaster, runs a single package of tests, stops xmlBlaster" />
+      <echo message="   -Dtest.className=nameOfTestClass testJUnit6 --> "/>
+      <echo message="                   run junit on the specifyed testclass: build -Dtest.className=org.xmlBlaster.test.jms.AllTests testJUnit6"/>
       <echo message=""/>
       <echo message="   javadocs    --> generates the complete javadoc documentation"/>
       <echo message="   javadocs-client --> generates the client side javadoc documentation"/>
@@ -485,7 +460,7 @@ TODO
       <echo message="   ${script} all"/>
       <echo message="   ${script} -Ddebug=off -DJVM.target=1.1 all"/>
       <echo message="   ${script} -Ddeprecation=on -Doptimize=on all"/>
-      <echo message="   ${script} -DADD_CORBA=false -DADD_PROP=mystuff/xmlBlaster.properties -DADD_PLUGINPROPS=mystuff/xmlBlasterPlugins.xml -DADD_LOGGINGPROP=mystuff/logging.properties dist-client"/>
+      <echo message="   ${script} -DADD_PROP=mystuff/xmlBlaster.properties -DADD_PLUGINPROPS=mystuff/xmlBlasterPlugins.xml -DADD_LOGGINGPROP=mystuff/logging.properties dist-client"/>
       <echo message="   ${script} -verbose cpp-lib"/>
       <echo message="   ant -lib lib/ant/cpptasks.jar c  (run outside of build.sh/build.bat)"/>
       <echo message=""/>
@@ -542,46 +517,12 @@ TODO
       <echo message="Build timestamp = ${build.timestamp} version = ${version}"/>
 
       <echo message="xmlBlaster.home=${xmlBlaster.home}"/>
-      
+
       <echo message="java.specification.version=${java.specification.version}"/>
 
-      <switch value="${java.specification.version}">
-         <case value="13">
-            <property name="isJdk15" value="true" />
-            <property name="JVM.target" value="1.8" />
-            <property name="JVM.source" value="1.8" />
-            <property name="DO_FILTERING" value="true" />
-         </case>
-         <case value="1.8">
-            <property name="isJdk15" value="true" />
-            <property name="JVM.target" value="1.8" />
-            <property name="JVM.source" value="1.8" />
-            <property name="DO_FILTERING" value="true" />
-         </case>
-         <case value="1.7"> <!-- for JDK 1.6 choose 1.5, otherwise it won't compile generics in JMS api -->
-            <property name="isJdk15" value="true" />
-            <property name="JVM.target" value="1.8" />
-            <property name="JVM.source" value="1.8" />
-            <property name="DO_FILTERING" value="true" />
-         </case>
-         <case value="1.6">
-            <echo message="ERROR: JVM.target=${JVM.target}, JVM.source=${JVM.source} is not supported anymore, please use xmlBlaster 1.6.2"/>
-         </case>
-         <case value="1.5">
-            <echo message="ERROR: JVM.target=${JVM.target}, JVM.source=${JVM.source} is not supported anymore, please use xmlBlaster 1.6.2"/>
-         </case>
-         <case value="1.4">
-            <echo message="ERROR: JVM.target=${JVM.target}, JVM.source=${JVM.source} is not supported anymore, please use xmlBlaster 1.6.2"/>
-         </case>
-         <case value="1.3">
-            <echo message="ERROR: JVM.target=${JVM.target}, JVM.source=${JVM.source} is not supported anymore, please use xmlBlaster 1.0.7"/>
-         </case>
-         <default>
-            <property name="JVM.target" value="1.8" />
-            <property name="JVM.source" value="1.8" />
-            <property name="DO_FILTERING" value="true" />
-         </default>
-      </switch>
+      <property name="JVM.target" value="${java.specification.version}" />
+      <property name="JVM.source" value="${java.specification.version}" />
+      <property name="DO_FILTERING" value="true" />
 
       <switch value="${XBL_IDL_WITH_WSTRING}">
          <case value="1">
@@ -628,31 +569,6 @@ TODO
       <mkdir dir="${build.src}"/>
       <mkdir dir="${build.dest}"/>
    </target>
-
-   <!-- =================================================================== -->
-   <!-- Compile the xmlBlaster.idl file for the CORBA plugin                -->
-   <!-- Uses ${idl}=org.xmlBlaster.protocol.corba package prefix            -->
-   <!-- =================================================================== -->
-   <target name="java-corba-idl" depends="prepare" description="Compile xmlBlaster.idl to generate Java stubs and skeletons">
-      <echo message="Converting idl..."/>
-      <echo message="Comparing ${idl.dir}/xmlBlaster.idl to ${idl.dir}/serverIdl/Server.java"/>
-      <uptodate property="idlBuild.required" targetfile="${idl.dir}/serverIdl/Server.java" value="false">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-      <if><equals arg1="${idlBuild.required}" arg2="false" />
-         <then>
-            <echo message="CORBA stubs and skeletons are up to date" />
-         </then>
-         <else>
-            <echo message="Generating CORBA stubs and skeletons from ${idl.dir}/xmlBlaster.idl" />
-            <java classname="${idl.class}" classpath="${cp}" fork="true">
-               <arg line=" ${D_XBL_IDL_WSTRING} -i2jpackage serverIdl:${idl}.serverIdl -i2jpackage clientIdl:${idl}.clientIdl  -i2jpackage authenticateIdl:${idl}.authenticateIdl -d ${src.java.dir} ${idl.dir}/xmlBlaster.idl"/>
-            </java>
-         </else>
-      </if>
-      <echo message="${idl.dir}/xmlBlaster.idl done"/>
-   </target>
-
 
    <!-- =================================================================== -->
    <!-- Generate the lexical files (JFlex and JavaCup)                      -->
@@ -739,7 +655,10 @@ TODO
    <!-- =================================================================== -->
    <!-- Compiles the xmlBlaster core source directory                       -->
    <!-- =================================================================== -->
-   <target name="xmlBlaster" depends="java-corba-idl,prepare-src,javaCup" description="Compile xmlBlaster server and create a xmlBlaster.jar">
+   <target name="xmlBlaster" depends="prepare-src,javaCup" description="Compile xmlBlaster server and create a xmlBlaster.jar">
+
+      <!-- somehow survived git rm -r -->
+      <delete dir="${src.java.dir}/org/xmlBlaster/protocol/corba"/>
 
       <copy todir="${build.src}/xmlBlaster" filtering="${DO_FILTERING}">
          <fileset dir="${src.java.dir}">
@@ -747,10 +666,9 @@ TODO
             <exclude name="**/servlet/Req*.java"/>
             <exclude name="**/client/protocol/http/j2me/UrlConnectionMicro.java"/> <!-- We need Base64.java -->
             <exclude name="**/client/protocol/http/j2me/XmlBlasterAccessJ2ME.java"/>
-            <exclude name="**/util/admin/extern/LowMemoryDetector.java" unless="isJdk15"/>
             <!-- Activate excludes to compile with JDK 1.2 -->
             <patternset id="jdk12.notcompatible.sources">
-               <!-- 
+               <!--
                <exclude name="**/jmx/**"/>
                <exclude name="**/jmxgui/**"/>
                <exclude name="**/memoryleak/**"/>
@@ -776,7 +694,6 @@ TODO
       <copy file="${src.java.dir}/org/xmlBlaster/jmxgui/node.gif" tofile="${build.dest}/org/xmlBlaster/jmxgui/node.gif"/>
       <copy file="${src.java.dir}/org/xmlBlaster/jmxgui/globe.gif" tofile="${build.dest}/org/xmlBlaster/jmxgui/globe.gif"/>
       <copy file="${src.java.dir}/org/xmlBlaster/jmxgui/config.xml" tofile="${build.dest}/org/xmlBlaster/jmxgui/util/config.xml"/>
-      <copy file="${config.dir}/jacorb.properties.template" tofile="${build.dest}/jacorb.properties" filtering="true"/>
       <copy file="${config.dir}/xmlBlaster.properties.template" tofile="${build.dest}/xmlBlaster.properties" filtering="true"/>
       <copy file="${config.dir}/xmlBlasterPlugins.xml.template" tofile="${build.dest}/xmlBlasterPlugins.xml" filtering="true"/>
       <copy file="${config.dir}/logging.properties" tofile="${build.dest}/logging.properties" filtering="true"/>
@@ -791,10 +708,6 @@ TODO
             target="${JVM.target}" />
 
       <!-- javac srcdir="${req.dir}" destdir="${build.dest}" classpath="${cp}" / -->
-
-      <rmic classname="org.xmlBlaster.client.protocol.rmi.RmiCallbackServer" base="${build.dest}" />
-      <rmic classname="org.xmlBlaster.protocol.rmi.AuthServerImpl" base="${build.dest}" />
-      <rmic classname="org.xmlBlaster.protocol.rmi.XmlBlasterImpl" base="${build.dest}" />
 
       <jar destfile="${build.dir}/${name}.jar" manifest="${build.dest}/manifest.xmlBlaster" basedir="${build.dest}"
            includes="org/**,xmlBlaster.policy,*.gif,doc/requirements/*,*.properties,xmlBlasterPlugins.xml,manifest.xmlBlaster,*.xml"/>
@@ -876,7 +789,8 @@ TODO
    <target name="total" depends="delete,all,c,cpp" description="Compile xmlBlaster server, all Java, C and C++ clients">
    </target>
 
-   <target name="SimpleReader" depends="all" description="Startup simple GUI to show messages">
+   <!-- 2025-05-22 removed depends="all" -->
+   <target name="SimpleReader" description="Startup simple GUI to show messages, call 'build all' beforehand">
             <echo message="CLASSPATH=${build.dir} ${project.classpath}" />
             <java dir="." fork="true" classname="javaclients.simplereader.SimpleReaderGui" maxmemory="36m">
                   <classpath path="${cp}" />
@@ -932,19 +846,19 @@ TODO
       <zipfileset src="${build.dir}/xmlBlaster.jar"
         excludes="xmlBlaster.properties,xmlBlasterPlugins.xml"/>
     </jar>
-    
+
     <jar destfile="${build.dir}/xmlBlaster.sar">
       <zipfileset dir="${src.java.dir}/org/xmlBlaster/j2ee/jmx/"
         includes="jboss-service.xml"
         prefix="META-INF"/>
       <fileset dir="${lib.dir}"
-        includes="activation.jar,jacorb/idl.jar,jacorb/avalon-framework-4.1.5.jar,jacorb/logkit-1.2.jar,jacorb/jacorb.jar,omquery.jar,xtdash.jar,remotecons.jar,joda-time.jar,jax.jar,xmlrpc3/commons-logging-1.1.jar,xmlrpc3/ws-commons-util-1.0.2.jar,xmlrpc3/xmlrpc-client-3.1.1.jar,xmlrpc3/xmlrpc-common-3.1.1.jar,xmlrpc3/xmlrpc-server-3.1.1.jar,gnu-regexp.jar,tinySQL.jar,jzlib.jar"
+        includes="jakarta.activation-2.0.1.jar,omquery.jar,xtdash.jar,remotecons.jar,joda-time.jar,jax.jar,xmlrpc3/commons-logging-1.1.jar,xmlrpc3/ws-commons-util-1.0.2.jar,xmlrpc3/xmlrpc-client-3.1.1.jar,xmlrpc3/xmlrpc-common-3.1.1.jar,xmlrpc3/xmlrpc-server-3.1.1.jar,gnu-regexp.jar,tinySQL.jar,jzlib.jar"
         />                                             
       <fileset dir="${build.dir}/sar"
         includes="xmlBlaster.properties,xmlBlasterPlugins.xml,xmlBlaster.jar"
         />
     </jar>
-    
+
      <copy file="${build.dir}/xmlBlaster.sar" tofile="${lib.dir}/xmlBlaster.sar"/>
      <delete dir="${build.dir}/sar"/>
    </target>
@@ -957,9 +871,6 @@ TODO
       <mkdir dir="${build.dir}/ra"/>
       <mkdir dir="${build.dir}/ra/META-INF"/>
 
-      <copy file="${lib.dir}/jacorb/jacorb.jar"  toFile="${build.dir}/ra/jacorb.jar"/>
-      <copy file="${lib.dir}/jacorb/avalon-framework-4.1.5.jar"  toFile="${build.dir}/ra/avalon-framework-4.1.5.jar"/>
-      <copy file="${lib.dir}/jacorb/logkit-1.2.jar"  toFile="${build.dir}/ra/logkit-1.2.jar"/>
       <copy file="${src.java.dir}/org/xmlBlaster/j2ee/k2/ra.xml" toFile="${build.dir}/ra/META-INF/ra.xml"/>
     <!-- Remove propertyfile from build by commenting this  out   -->
     <copy file="${src.java.dir}/org/xmlBlaster/j2ee/k2/blasterk2.properties" toFile="${build.dir}/ra/blasterk2.properties"/>
@@ -969,7 +880,7 @@ TODO
       <zipfileset src="${build.dir}/xmlBlaster.jar"
         excludes="xmlBlaster.properties,xmlBlasterPlugins.xml"/>
     </jar>-->
-    
+
     <jar destfile="${build.dir}/xmlBlasterK2.rar" basedir="${build.dir}/ra" includes="**"/>
     <copy file="${build.dir}/xmlBlasterK2.rar" tofile="${lib.dir}/xmlBlasterK2.rar"/>
     <delete dir="${build.dir}/ra"/>
@@ -1047,7 +958,6 @@ TODO
       </copy>
       <copy todir="${build.war}/WEB-INF/classes/org/xmlBlaster/protocol/http/ajax/">
         <fileset dir="${build.dest}/org/xmlBlaster/protocol/http/ajax/">
-           <exclude name="${build.dest}/org/xmlBlaster/protocol/http/ajax/*.java" unless="isJdk15"/>
         </fileset>
       </copy>
       <copy todir="${build.war}/WEB-INF/classes/http">
@@ -1056,18 +966,9 @@ TODO
       <copy file="${DIST_PATH}/${jarFile}" tofile="${build.war}/WEB-INF/lib/xmlBlaster.jar"/>
       <!--
       <copy file="${lib.dir}/hsqldb.jar" tofile="${build.war}/WEB-INF/lib/hsqldb.jar"/>
-      <copy file="${lib.dir}/jacorb/jacorb.jar" tofile="${build.war}/WEB-INF/lib/jacorb.jar"/>
-      <copy file="${lib.dir}/jacorb/avalon-framework-4.1.5.jar" tofile="${build.war}/WEB-INF/lib/avalon-framework-4.1.5.jar"/>
-      <copy file="${lib.dir}/jacorb/logkit-1.2.jar" tofile="${build.war}/WEB-INF/lib/logkit-1.2.jar"/>
-      <copy file="${config.dir}/jacorb.properties.template" tofile="${build.war}/WEB-INF/classes/jacorb.properties" filtering="false"/>
       <copy file="${lib.dir}/xmlBlaster.jar" tofile="${build.war}/WEB-INF/lib/xmlBlaster.jar"/>
       -->
       <copy file="${lib.dir}/commons-codec.jar" tofile="${build.war}/WEB-INF/lib/commons-codec.jar"/> <!-- Base64 for applet -->
-      <!-- jar destfile="${build.war}/WEB-INF/lib/jacorb.jar" update="yes" file="${build.war}/WEB-INF/classes/jacorb.properties"/ -->
-
-      <!-- unjar src="${lib.dir}/jacorb/jacorb.jar" dest="${build.war}/WEB-INF/classes" />
-      <unjar src="${lib.dir}/xmlBlaster.jar" dest="${build.war}/WEB-INF/classes" />
-       -->
 
       <copy todir="${build.war}/javascript">
          <fileset dir="${src.java.dir}/org/xmlBlaster/protocol/http/javascript"/>
@@ -1128,8 +1029,8 @@ TODO
    <!-- =================================================================== -->
 
    <!--
-   <filelist id="j2me.preverify.cp" 
-             dir="${J2ME_HOME}/lib" 
+   <filelist id="j2me.preverify.cp"
+             dir="${J2ME_HOME}/lib"
              files="cldcapi10.jar,midpapi10.jar,${build.dir}/j2me/tmpclasses"/>
    <pathconvert targetos="${os.family}"
                 property="j2me.preverify.cp}"
@@ -1145,7 +1046,7 @@ TODO
       </not>
    </condition>
    <!-- property name="MIDlet-Jar-URL" value="http://www.xmlblaster.org/xmlBlaster/demo/j2me/SystemInfo.jar" / -->
-   <!-- Will replace the token in the SystemInfo.jad file: --> 
+   <!-- Will replace the token in the SystemInfo.jad file: -->
    <property name="MIDlet-Jar-URL" value="SystemInfo.jar" />
    <property name="MIDlet-servletUrl" value="http://server.xmlBlaster.org:8080/xmlBlaster/AppletServlet" />
 
@@ -1239,94 +1140,11 @@ TODO
    <!-- starts xmlBlaster and blocks                                        -->
    <!-- =================================================================== -->
    <target name="startXmlBlasterServer" description="Start xmlBlaster">
-      <java classname="org.xmlBlaster.Main" classpath="lib/xmlBlaster.jar" dir="." failonerror="true" fork="true">
+      <java classname="org.xmlBlaster.Main" classpath="lib/xmlBlaster.jar" dir="." failonerror="false" fork="true">
          <sysproperty key="java.compiler" value="NONE"/>
          <arg line="-info true"/>
          <arg line="-useKeyboard false"/>
       </java>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- run junit test testcases                                            -->
-   <!-- =================================================================== -->
-   <target name="runJunit" description="Run all JUnit tests">
-      <delete dir="${report.dir}"/>
-      <delete dir="${report.dir}/html"/>
-      <mkdir dir="${report.dir}"/>
-      <mkdir dir="${report.dir}/html"/>
-      <echo message="Executing the testsuite"/>
-      <echo message="  hint: if the script halts here you've most probably not added junit.jar to your ant/lib"/>
-      <junit dir="testsuite/src/java/org/xmlBlaster/test"
-             printsummary="on" haltonfailure="off"
-             haltonerror="off" showoutput="on" fork="yes">
-         <formatter type="xml"/>
-         <jvmarg value="-Djava.compiler=NONE"/>
-         <jvmarg value="-Xmx256m"/>
-         <classpath>
-            <pathelement path="lib/xmlBlaster.jar:${cp}"/>
-         </classpath>
-
-         <test name="org.xmlBlaster.test.C.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.classtest.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.qos.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.client.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.topic.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.authentication.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.mime.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.jms.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.dispatch.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.distributor.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.jdbc.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.snmp.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.persistence.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.cluster.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.j2ee.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.stress.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.jmx.AllTests" fork="yes" todir="${report.dir}"/>
-         <test name="org.xmlBlaster.test.classloader.AllTests" fork="yes" todir="${report.dir}"/>
-         <!-- build -Dtest.class="org.xmlBlaster.test.C.AllTests" runTests -->
-         <!-- test name="${test.class}" fork="yes" todir="${report.dir}"/ -->
-      </junit>
-      <echo message="See ${report.dir} for results"/>
-      <echo message="Invoke target 'report' for HTML report generation"/>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- starts xmlBlaster and the junit tests                               -->
-   <!-- =================================================================== -->
-   <target name="runTests" depends="clean,all,c,runTestsOnly" description="Start xmlBlaster (in blocking mode) and run Junit" />
-   <target name="runTestsOnly" description="Start xmlBlaster (in blocking mode) and run Junit">
-      <copy file="${lib.dir}/junit.jar" tofile="${lib.dir}/ant/junit.jar"/>
-      <parallel>
-         <antcall target="startXmlBlasterServer"/>  <!-- blocks -->
-         <sequential>
-            <sleep seconds="5"/>                    <!-- wait 5 sec for xmlBlaster startup -->
-            <antcall target="runJunit"/>            <!-- run Junit tests -->
-            <echo message="Tests are done, we shutown xmlBlaster now ..."/>
-            <java classname="org.xmlBlaster.test.StopXmlBlaster"
-                  dir="${xmlblaster_absolute_home}"
-                  fork="true"
-                  classpath="lib/xmlBlaster.jar:${cp}" />
-         </sequential>
-      </parallel>
-   </target>
-   <target name="tests-delete">
-      <delete dir="${report.dir}"/>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- Creates a test report with junit                                    -->
-   <!-- =================================================================== -->
-   <target name="report" description="Creates a HTML test report with junit">
-      <echo message="Creating report to ${report.dir} ..."/>
-      <echo message="NOTE: If the report generation halts here you've probably not added xalan.jar to your classpath"/>
-      <junitreport todir="${report.dir}">
-         <fileset dir="${report.dir}">
-            <include name="TEST-*.xml"/>
-         </fileset>
-         <report format="frames" todir="${report.dir}/html"/>
-      </junitreport>
-      <echo message="Test results written to '${report.htmlfile}'"/>
    </target>
 
    <!-- =================================================================== -->
@@ -1349,6 +1167,253 @@ TODO
    <target name="runTestsAndReport" depends="runTests,report" description="Does runTests and report in one step"/>
 
    <!-- =================================================================== -->
+   <!-- Run a faster subset of tests                                        -->
+   <!-- Excludes Cluster and Stresstests                                    -->
+   <!-- =================================================================== -->
+    <target name="runTestsQuick" depends="clean,all, c">
+      <delete dir="${report.dir}"/>
+      <delete dir="${report.dir}/html"/>
+      <mkdir dir="${report.dir}"/>
+      <mkdir dir="${report.dir}/html"/>
+      <!-- Classtets first without xmlBlaster running -->
+      <echo message="running Classtets first without xmlBlaster running..."/>
+      <antcall target="testJUnit6">
+        <param name="test.className" value="org.xmlBlaster.test.classtest.AllTests"/>
+      </antcall>
+
+
+      <!-- XmlBlaster will restart between the tests listed here -->
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.qos.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jms.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.C.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.client.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.topic.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.authentication.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.mime.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.dispatch.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.distributor.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jdbc.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.snmp.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.persistence.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.j2ee.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jmx.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.classloader.AllTests"/>
+      </antcall>
+
+      <echo message="##############################################"/>
+      <echo message="Tests finished"/>
+      <echo message="genereate a Testreport with: report"/>
+      <echo message="if a lot of tests fail, no database is installed or the ram based queue in xmlBlaster.properties might be enabled"/>
+    </target>
+
+    <!-- =================================================================== -->
+    <!-- Run all JUnit6 tests and restart xmlBlaster between each test       -->
+    <!--                                                                     -->
+    <!-- =================================================================== -->
+    <target name="runTests" depends="clean,all, c">
+      <mkdir dir="${report.dir}"/>
+      <mkdir dir="${report.dir}/html"/>
+      <!-- Classtets first without xmlBlaster running -->
+      <echo message="running Classtets first without xmlBlaster running..."/>
+      <antcall target="testJUnit6">
+        <param name="test.className" value="org.xmlBlaster.test.classtest.AllTests"/>
+      </antcall>
+
+
+      <!-- XmlBlaster will restart between the tests listed here -->
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.qos.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jms.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.C.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.client.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.topic.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.authentication.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.mime.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.dispatch.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.distributor.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jdbc.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.snmp.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.persistence.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.cluster.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.j2ee.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.stress.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.jmx.AllTests"/>
+      </antcall>
+      <antcall target="runTestWithServer">
+        <param name="test.name" value="org.xmlBlaster.test.classloader.AllTests"/>
+      </antcall>
+
+      <echo message="##############################################"/>
+      <echo message="##############################################"/>
+      <echo message="Tests finished"/>
+      <echo message="genereate a Testreport with: report"/>
+      <echo message="if a lot of tests fail, no database is installed or the ram based queue in xmlBlaster.properties might be enabled"/>
+    </target>
+
+    <!-- =================================================================== -->
+    <!-- Delete the Test-report Directory                                    -->
+    <!-- =================================================================== -->
+    <target name="tests-delete">
+      <delete dir="${report.dir}"/>
+      <delete dir="${report.dir}/html"/>
+    </target>
+    <!-- =================================================================== -->
+    <!-- Generate the report from JUnit6 tests                               -->
+    <!-- =================================================================== -->
+    <target name="report">
+      <junitreport todir="${report.dir}">
+        <fileset dir="${report.dir}">
+          <include name="**/TEST-*.xml"/>
+        </fileset>
+        <report format="noframes" todir="${report.dir}/html"/>
+      </junitreport>
+      <echo message="You can Find the report in ${report.dir}/html"/>
+    </target>
+
+    <!-- =================================================================== -->
+    <!-- Start xmlBlaster and run a single JUnit6 Test                       -->
+    <!--                                                                     -->
+    <!-- =================================================================== -->
+    <target name="runTestWithServer">
+      <echo message="##############################################"/>
+      <echo message="Running ${test.name} with fresh xmlBlaster"/>
+      <echo message="##############################################"/>
+
+      <parallel>
+        <!-- ############ Start server ################# -->
+          <antcall target="startXmlBlasterServer"/>
+        <sequential>
+          <sleep seconds="5"/> <!-- wait for xmlBlaster to start -->
+          <!-- ############ run the test ################# -->
+          <antcall target="testJUnit6">
+            <param name="test.className" value="${test.name}"/>
+          </antcall>
+
+          <!-- ############ Stop server ################## -->
+          <echo message="##############################################"/>
+          <echo message="Test is done, shutting down xmlBlaster now ..."/>
+          <echo message="##############################################"/>
+          <java classname="org.xmlBlaster.test.StopXmlBlaster"
+                dir="${xmlblaster_absolute_home}"
+                fork="true"
+                classpath="lib/xmlBlaster.jar:${cp}" />
+          <sleep seconds="1"/> <!-- wait for xmlBlaster to stop -->
+        </sequential>
+      </parallel>
+    </target>
+
+    <!-- =================================================================== -->
+    <!-- Run a single Test with JUnit6                                       -->
+    <!-- move reports into ${report.dir}/${test.className}         -->
+    <!-- =================================================================== -->
+    <target name="testJUnit6">
+      <delete dir="${JUnit6.dir}/tmpReport"/>
+      <mkdir dir="${JUnit6.dir}/tmpReport"/>
+      <java classname="org.junit.platform.console.ConsoleLauncher"
+            fork="true"
+            classpath="lib/xmlBlaster.jar:${cp}"
+            dir="${JUnit6.dir}"
+            failonerror="false">
+        <classpath>
+          <!-- JUnit 6 -->
+          <pathelement location="lib/junit-platform-console-standalone-6.0.3.jar"/>
+
+          <pathelement location="${build.dest}"/>
+          <pathelement location="${lib.dir}/testsuite.jar"/>
+          <pathelement location="${build.dir}"/>
+          <pathelement path="$lib/xmlBlaster.jar:${cp}"/>
+        </classpath>
+
+
+        <!-- COMMAND -->
+        <arg value="execute"/>
+        <arg value="--select-class=${test.className}"/>
+        <!-- optional -->
+        <arg value="--details=tree"/>
+        <!-- generate results, we need to escape the java dir-->
+        <!--  either use "../../../../../../${report.dir}" or the move command -->
+        <arg line="--reports-dir tmpReport"/>
+      </java>
+      <!-- report -->
+      <move todir="${report.dir}/${test.className}">
+        <fileset dir="${JUnit6.dir}/tmpReport">
+          <include name="**/*"/>
+          <!-- match all files recursively -->
+        </fileset>
+      </move>
+      <!-- Use replaceregexp to modify ONLY the name attribute of <testsuite> -->
+      <replaceregexp byline="true">
+        <fileset dir="${report.dir}/${test.className}">
+          <include name="**/*.xml"/>
+        </fileset>
+
+      <regexp pattern='(testsuite name=")([^"]*")'/>
+
+        <substitution expression="\1${test.className} - \2"/>
+      </replaceregexp>
+      <delete dir="${JUnit6.dir}/tmpReport"/>
+    </target>
+
+   <!-- =================================================================== -->
    <!-- starts xmlBlaster JMX GUI                                           -->
    <!-- =================================================================== -->
    <target name="runJmxGUI" description="Run GUI that connects to jmx Server">
@@ -1357,7 +1422,7 @@ TODO
                 <sysproperty key="java.compiler" value="NONE"/>
         </java>
    </target>
-         
+
    <!-- =================================================================== -->
    <!-- Creates complete documentation                                      -->
    <!-- =================================================================== -->
@@ -1456,7 +1521,6 @@ TODO
          <targetfile/>
          <fileset dir=".">
             <patternset>
-               <include name="**/*.idl"/>
                <include name="**/*.java"/>
                <include name="**/*.cpp"/>
                <include name="**/*.c"/>
@@ -1485,7 +1549,6 @@ TODO
       <delete>
          <fileset dir=".">
             <patternset>
-               <include name="**/*.idl.html"/>
                <include name="**/*.java.html"/>
                <include name="**/*.cpp.html"/>
                <include name="**/*.c.html"/>
@@ -1567,29 +1630,29 @@ TODO
       <style processor="trax" basedir="${docbookReq.dir}"
              in="${docbookReq.dir}/client.c.socket.xml"
              out="${docbookReq.dir}/test0.html"
-             extension=".xml" 
+             extension=".xml"
              style="${docbookReq.dir}/../docbook/docbookXmlBlaster.xsl"
-             force="true">              
+             force="true">
        </style>
       <style processor="trax" basedir="${docbookReq.dir}"
              in="${docbookReq.dir}/test0.html"
              out="${docbookReq.dir}/test1.html"
-             extension=".xml" 
+             extension=".xml"
              style="${docbookReq.dir}/embedSource.xsl"
-             force="true">              
+             force="true">
        </style>
     </target>
 
     <target name="docbookReq" description="Creates new html requirements from docbook doc/docbookReq/ XML files">
 
-      <style processor="trax" 
+      <style processor="trax"
              basedir="doc/requirements"
              destdir="${docbookReq.dir}"
              includes="*.xml"
              excludes="all.xml"
-             extension=".xml" 
+             extension=".xml"
              style="${docbookReq.dir}/req2Docbook.xsl"
-             force="true">              
+             force="true">
        </style>
 
       <!-- Create the errorCode listing requirement first: -->
@@ -1611,16 +1674,16 @@ TODO
       </pathconvert>
       <echo file="${docbookReq.dir}/all.xml"><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
    <files><url>${files}</url></files>]]></echo>
-      <!-- Create the overview -->                   
+      <!-- Create the overview -->
       <!--
       <style processor="trax" basedir="${docbookReq.dir}"
              in="${docbookReq.dir}/all.xml"
              out="${docbookReq.dir}/requirement.html"
              extension=".html" style="${docbookReq.dir}/createOverview.xsl"
-             force="true">              
+             force="true">
          <xmlcatalog>
             <dtd publicId="-//OASIS//DTD DocBook XML V4.2//EN" location="doc/dtd/docbookx.dtd" />
-         </xmlcatalog>    
+         </xmlcatalog>
        </style>
        -->
 
@@ -1628,14 +1691,14 @@ TODO
              in="${docbookReq.dir}/all.xml"
              out="${docbookReq.dir}/requirement.xml"
              extension=".xml" style="${docbookReq.dir}/createOverview.xsl"
-             force="true">              
+             force="true">
        </style>
 <!--
       <style processor="trax" basedir="${docbookReq.dir}"
              in="${docbookReq.dir}/requirement.html"
              out="${docbookReq.dir}/menu.xml"
              extension=".html" style="${docbookReq.dir}/createMenu.xsl"
-             force="true">              
+             force="true">
        </style>
 
 
@@ -1643,7 +1706,7 @@ TODO
              in="${docbookReq.dir}/requirement.html"
              out="${docbookReq.dir}/menu.xml"
              extension=".html" style="${docbookReq.dir}/createMenu.xsl"
-             force="true">              
+             force="true">
        </style>
 -->
       <!-- generate each req -->
@@ -1656,7 +1719,7 @@ TODO
              force="true">
          <xmlcatalog>
             <dtd publicId="-//OASIS//DTD DocBook XML V4.2//EN" location="doc/dtd/docbookx.dtd" />
-         </xmlcatalog>    
+         </xmlcatalog>
        </style>
       -->
    </target>
@@ -1726,7 +1789,6 @@ TODO
 
       <property name="DIST_PATH" value="."/>
       <property name="ADD_HSQLDB" value="true"/>
-      <property name="ADD_CORBA" value="true"/>
       <property name="ADD_XMLRPC" value="true"/>
       <property name="ADD_J2EE" value="false"/>
       <property name="ADD_CONTRIB" value="false"/>
@@ -1741,13 +1803,12 @@ TODO
       <property name="ADD_DIRECTORY" value="false"/>  <!-- e.g. -DADD_DIRECTORY=myclient/classes -->
       <property name="ADD_EMAIL" value="true"/>
       <property name="ADD_JAVACLIENTS" value="true"/>
-                      
+
       <mkdir dir="${DIST_PATH}/lib"/>
 
       <unjar src="${lib.dir}/${name}.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/jzlib.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/gnu-regexp.jar" dest="${dist-classes.dir}" />
-      <unjar src="${lib.dir}/miniJacorb.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/omquery.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/xtdash.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/remotecons.jar" dest="${dist-classes.dir}" />
@@ -1755,7 +1816,9 @@ TODO
       <unjar src="${lib.dir}/commons-codec.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/commons-lang-2.4.jar" dest="${dist-classes.dir}" />
       <unjar src="${lib.dir}/commons-logging.jar" dest="${dist-classes.dir}" />
-      <unjar src="${lib.dir}/log4j.jar" dest="${dist-classes.dir}" />
+      <unjar src="${lib.dir}/log4j-1.2-api-2.16.0.jar" dest="${dist-classes.dir}" />
+      <unjar src="${lib.dir}/log4j-core-2.16.0.jar" dest="${dist-classes.dir}" />
+      <unjar src="${lib.dir}/log4j-api-2.16.0.jar" dest="${dist-classes.dir}" />
 
       <switch value="${ADD_HSQLDB}">
          <case value="true">
@@ -1764,18 +1827,6 @@ TODO
          </case>
          <default>
             <echo message="ADD_HSQLDB=${ADD_HSQLDB}: No HSQLDB support added." />
-         </default>
-      </switch>
-      <switch value="${ADD_CORBA}">
-         <case value="true">
-            <echo message="Adding ${lib.dir}/jacorb/jacorb.jar for CORBA support" />
-            <unjar src="${lib.dir}/jacorb/jacorb.jar" dest="${dist-classes.dir}" />
-            <unjar src="${lib.dir}/jacorb/avalon-framework-4.1.5.jar" dest="${dist-classes.dir}" />
-            <unjar src="${lib.dir}/jacorb/logkit-1.2.jar" dest="${dist-classes.dir}" />
-            <unjar src="${lib.dir}/miniJacorb.jar" dest="${dist-classes.dir}" />
-         </case>
-         <default>
-            <echo message="ADD_CORBA=${ADD_CORBA}: No CORBA support added." />
          </default>
       </switch>
       <switch value="${ADD_XMLRPC}">
@@ -1908,23 +1959,20 @@ TODO
             </copy>
          </default>
       </switch>
-      <switch value="${ADD_EMAIL}"> <!-- last task to force our javamail.jar -->
+      <switch value="${ADD_EMAIL}"> <!-- last task to force our javajakarta.mail-2.0.1.jar -->
          <case value="true">
-            <echo message="Adding activation.jar/mail.jar for EMAIL support" />
-            <unjar src="${lib.dir}/activation.jar" dest="${dist-classes.dir}" />
-            <unjar src="${lib.dir}/mail.jar" dest="${dist-classes.dir}" />
+            <echo message="Adding jakarta.activation-2.0.1.jar/jakarta.mail-2.0.1.jar for EMAIL support" />
+            <unjar src="${lib.dir}/jakarta.activation-2.0.1.jar" dest="${dist-classes.dir}" />
+            <unjar src="${lib.dir}/jakarta.mail-2.0.1.jar" dest="${dist-classes.dir}" />
          </case>
          <default>
             <echo message="ADD_EMAIL=${ADD_EMAIL}: No EMAIL support added." />
          </default>
       </switch>
 
-      <copy file="config/jacorb.properties.template" tofile="${dist-classes.dir}/jacorb.properties" overwrite="yes" preservelastmodified="true"/>
-
       <copy file="README" tofile="${dist.dir}/README" overwrite="yes" preservelastmodified="true"/>
       <copy file="INSTALL" tofile="${dist.dir}/INSTALL" overwrite="yes" preservelastmodified="true"/>
       <copy file="doc/LICENSE" tofile="${dist.dir}/LICENSE" overwrite="yes" preservelastmodified="true"/>
-      <copy file="config/jacorb.properties.template" tofile="${dist.dir}/config/jacorb.properties.template" overwrite="yes" preservelastmodified="true"/>
       <copy file=".bashrc" tofile="${dist.dir}/.bashrc" overwrite="yes" preservelastmodified="true"/>
 
         <!-- copy wrapper files -->
@@ -1973,7 +2021,7 @@ TODO
             <include name="org/xmlBlaster/client/protocol/*.class"/>
             <include name="org/xmlBlaster/client/protocol/socket/*"/>
             <include name="org/xmlBlaster/client/queuemsg/*"/>
-                
+
             <exclude name="org/xmlBlaster/client/Javascript*"/>
             <exclude name="org/xmlBlaster/client/script/*.class"/>
             <exclude name="org/xmlBlaster/client/XmlDbMessageWrapper.*"/>
@@ -2028,7 +2076,7 @@ TODO
             <include name="org/xmlBlaster/util/queuemsg/*.class"/>
             <include name="org/xmlBlaster/util/xbformat/*.class"/>
             <include name="org/xmlBlaster/util/http/*.class"/>
-                
+
             <exclude name="org/xmlBlaster/util/checkpoint/**"/>
             <exclude name="org/xmlBlaster/util/lexical/**"/>
             <exclude name="org/xmlBlaster/util/servlet/**"/>
@@ -2057,7 +2105,6 @@ TODO
 
       <property name="DIST_PATH" value="${dist-client.dir}"/>
       <property name="ADD_HSQLDB" value="true"/>
-      <property name="ADD_CORBA" value="true"/>
       <property name="ADD_XMLRPC" value="true"/>
       <property name="ADD_SNMP" value="false"/>
       <property name="ADD_PROP" value="false"/> <!-- e.g. -DADD_PROP=myclient/xmlBlaster.properties -->
@@ -2073,7 +2120,9 @@ TODO
       <unjar src="${lib.dir}/commons-codec.jar" dest="${dist-client.dir}/classes" />
       <unjar src="${lib.dir}/commons-lang-2.4.jar" dest="${dist-client.dir}/classes" />
       <unjar src="${lib.dir}/commons-logging.jar" dest="${dist-client.dir}/classes" />
-      <unjar src="${lib.dir}/log4j.jar" dest="${dist-client.dir}/classes" />
+      <unjar src="${lib.dir}/log4j-1.2-api-2.16.0.jar" dest="${dist-client.dir}/classes" />
+      <unjar src="${lib.dir}/log4j-core-2.16.0.jar" dest="${dist-client.dir}/classes" />
+      <unjar src="${lib.dir}/log4j-api-2.16.0.jar" dest="${dist-client.dir}/classes" />
       <unjar src="${lib.dir}/joda-time.jar" dest="${dist-client.dir}/classes" />
 
       <switch value="${ADD_HSQLDB}">
@@ -2083,18 +2132,6 @@ TODO
          </case>
          <default>
             <echo message="ADD_HSQLDB=${ADD_HSQLDB}: No HSQLDB support added." />
-         </default>
-      </switch>
-      <switch value="${ADD_CORBA}">
-         <case value="true">
-            <echo message="Adding ${lib.dir}/jacorb/jacorb.jar for CORBA support" />
-            <unjar src="${lib.dir}/jacorb/jacorb.jar" dest="${dist-client.dir}/classes" />
-            <unjar src="${lib.dir}/miniJacorb.jar" dest="${dist-client.dir}/classes" />
-            <unjar src="${lib.dir}/jacorb/logkit-1.2.jar" dest="${dist-classes.dir}" />
-            <unjar src="${lib.dir}/miniJacorb.jar" dest="${dist-classes.dir}" />
-         </case>
-         <default>
-            <echo message="ADD_CORBA=${ADD_CORBA}: No CORBA support added." />
          </default>
       </switch>
       <switch value="${ADD_XMLRPC}">
@@ -2123,12 +2160,10 @@ TODO
          <case value="false">
             <echo message="Using default xmlBlaster.properties" />
             <copy file="config/xmlBlaster.properties.template" tofile="${dist-client.dir}/config/xmlBlaster.properties.template" overwrite="yes"/>
-            <copy file="config/jacorb.properties.template" tofile="${dist-client.dir}/config/jacorb.properties.template" overwrite="yes"/>
          </case>
          <default>
             <echo message="Using ${ADD_PROP} -> ${dist.dir}/config/*.properties*" />
             <copy file="${ADD_PROP}" tofile="${dist-client.dir}/config/xmlBlaster.properties.template" overwrite="yes"/>
-            <copy file="config/jacorb.properties.template" tofile="${dist-client.dir}/config/jacorb.properties.template" overwrite="yes"/>
          </default>
       </switch>
       <switch value="${ADD_PLUGINPROP}">
@@ -2165,9 +2200,9 @@ TODO
       </switch>
       <switch value="${ADD_EMAIL}">
          <case value="true">
-            <echo message="Adding ${lib.dir}/activation.jar and ${lib.dir}/mail.jar EMAIL libraries" />
-            <unjar src="${lib.dir}/activation.jar" dest="${dist-client.dir}/classes" />
-            <unjar src="${lib.dir}/mail.jar" dest="${dist-client.dir}/classes" />
+            <echo message="Adding ${lib.dir}/jakarta.activation-2.0.1.jar and ${lib.dir}/jakarta.mail-2.0.1.jar EMAIL libraries" />
+            <unjar src="${lib.dir}/jakarta.activation-2.0.1.jar" dest="${dist-client.dir}/classes" />
+            <unjar src="${lib.dir}/jakarta.mail-2.0.1.jar" dest="${dist-client.dir}/classes" />
          </case>
          <default>
             <echo message="ADD_EMAIL=${ADD_EMAIL}: No email support jar files added" />
@@ -2204,7 +2239,7 @@ TODO
       <mkdir dir="${JRE_HOME}/axbridge/bin"/>
       <delete file="${JRE_HOME}/axbridge/lib/xmlBlasterActiveX.jar"/>
       <delete file="${JRE_HOME}/axbridge/bin/XmlScriptAccess.dll"/>
-      
+
       <jar destfile="${build.dir}/xmlBlasterActiveX.jar"
            manifest="${src.java.dir}/org/xmlBlaster/client/activex/manifest.activex"
            basedir="${build.dest}"
@@ -2249,9 +2284,6 @@ TODO
       <echo message=" xerces.include.dir = ${xerces.include.dir}"/>
       <echo message=" xerces.lib.dir = ${xerces.lib.dir}"/>
       <echo message=" COMPILE_SOCKET_PLUGIN=${COMPILE_SOCKET_PLUGIN}"/>
-      <echo message=" COMPILE_CORBA_PLUGIN=${COMPILE_CORBA_PLUGIN}"/>
-      <echo message=" CORBACPP_HOME = ${CORBACPP_HOME}"/>
-      <echo message=" CORBACPP_VER  = ${CORBACPP_VER}"/>
       <echo message=" XMLBLASTER_COMPILE_LOG4CPLUS_PLUGIN=${XMLBLASTER_COMPILE_LOG4CPLUS_PLUGIN}"/>
       <echo message=" XMLBLASTER_C_COMPILE_AS_CPP=${XMLBLASTER_C_COMPILE_AS_CPP}"/>
 
@@ -2343,11 +2375,6 @@ TODO
       <filter token="cpp.compiler" value="${cpp.compiler}"/>
       <filter token="c.compiler" value="${cpp.compiler}"/>
 
-      <property name="${corba.product}" value="true" /> <!-- Setting e.g. "MICO" or "TAO" to be used in if="" clause below -->
-      <echo message=" Setting ${corba.product} = true" />
-      <property name="${corba.product},${os.family}" value="true" /> <!-- Setting e.g. "MICO,windows" or "TAO,unix" to be used in if="" clause below -->
-      <echo message=" Setting ${corba.product},${os.family} = true" />
-
       <property name="${thread.impl}" value="true" /> <!-- Setting e.g. "BOOST" or "OMNITHREAD" to be used in if="" clause below -->
       <echo message=" Setting ${thread.impl} = true" />
 
@@ -2376,16 +2403,6 @@ TODO
          </case>
          <default>
             <property name="COMPILE_SOCKET_EXCLUDES" value="**/socket/**" />
-         </default>
-      </switch>
-
-      <switch value="${COMPILE_CORBA_PLUGIN}">
-         <case value="1">
-            <property name="COMPILE_CORBA_EXCLUDES" value="" />
-            <property name="COMPILE_CORBA_DEFINE" value="1" />
-         </case>
-         <default>
-            <property name="COMPILE_CORBA_EXCLUDES" value="**/corba/**" />
          </default>
       </switch>
 
@@ -2430,190 +2447,6 @@ TODO
    </target>
 
    <!-- =================================================================== -->
-   <!-- Compile xmlBlaster.idl for MICO to create C++ CORBA stubs           -->
-   <!-- =================================================================== -->
-   <target name="cpp-corba-idl-MICO" description="Compiles xmlBlaster.idl for CORBA C++ clients">
-      <!-- C++ compilation needs some OS dependend settings (sorry, but we currently only have UNIX & WINDOWS to test) -->
-      <switch value="${os.family}" caseinsensitive="false">
-         <case value="unix">
-            <property name="idl.cmd.flag" value="" />
-            <property name="idl.cmd" value="${CORBACPP_HOME}/bin/idl" />
-         </case>
-         <default>
-            <property name="idl.cmd.flag" value="--windows-dll" />
-            <property name="idl.cmd" value="${CORBACPP_HOME}/win32-bin/idl" />
-         </default>
-      </switch>
-
-      <!-- Start IDL compiler to create CORBA stubs -->
-      <uptodate property="idlBuild.done" targetfile="${build.src.cpp.dir}/generated/xmlBlaster.cpp" value="true">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-
-      <if><equals arg1="${idlBuild.done}" arg2="true" />
-         <then>
-            <echo message="${corba.product} stubs and skeletons for os=${os.family} are up to date" />
-         </then>
-         <else>
-            <echo message="Generating ${idl.dir}/xmlBlaster.idl ${corba.product} stubs and skeletons for os=${os.family}" />
-            <!-- A typical MICO idl CORBA compile:
-              /opt/mico/bin/idl - -poa - -c++-suffix cpp - -windows-dll /home/xmlblast/xmlBlaster/src/java/org/xmlBlaster/protocol/corba/xmlBlaster.idl
-            -->
-            <exec dir="${build.src.cpp.dir}/generated" executable="${idl.cmd}" failonerror="true" resultproperty="idl.returnvalue">
-               <env key="LD_LIBRARY_PATH" path="${CORBACPP_HOME}/lib" /> <!-- Linux -->
-               <env key="SHLIB_PATH" path="${CORBACPP_HOME}/lib" />      <!-- HPUX,SOLARIS -->
-               <env key="LIBPATH" path="${CORBACPP_HOME}/lib" />         <!-- AIX -->
-               <env key="PATH" path="${CORBACPP_HOME}/bin" />
-               <arg line="--poa"/>
-               <arg line="--c++-suffix cpp"/>
-               <arg line="${idl.cmd.flag}"/>                             <!-- To export from windows DLL -->
-               <arg line="${idl.file}"/>
-            </exec>
-            <!-- exec dir="${src}" executable="${CORBACPP_HOME}/bin/idl" os="Windows 2000" output="dir.txt" -->
-            <echo message="IDL compilation returned ${idl.returnvalue}"/>
-         </else>
-      </if>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- Compile xmlBlaster.idl for TAO to create C++ CORBA stubs            -->
-   <!-- =================================================================== -->
-   <target name="cpp-corba-idl-TAO" description="Compiles xmlBlaster.idl for CORBA C++ clients">
-      <!-- C++ compilation needs some OS dependend settings (sorry, but we currently only have UNIX & WINDOWS to test) -->
-      <switch value="${os.family}" caseinsensitive="true">
-         <case value="unix">
-            <property name="idl.cmd" value="${CORBACPP_HOME}/TAO_IDL/tao_idl" />
-         </case>
-         <default>
-            <property name="idl.cmd" value="${CORBACPP_HOME}/../bin/tao_idl.exe" />
-         </default>
-      </switch>
-
-      <!-- Start IDL compiler to create CORBA stubs -->
-      <uptodate property="idlBuild.done" targetfile="${build.src.cpp.dir}/generated/xmlBlasterC.cpp" value="true">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-
-      <if><equals arg1="${idlBuild.done}" arg2="true" />
-         <then>
-            <echo message="${corba.product} stubs and skeletons for os=${os.family} are up to date" />
-         </then>
-         <else>
-            <echo message="Generating ${idl.dir}/xmlBlaster.idl ${corba.product} stubs and skeletons for os=${os.family}" />
-            <exec dir="${build.src.cpp.dir}/generated" executable="${idl.cmd}" failonerror="true" resultproperty="idl.returnvalue">
-               <arg line="-Ge 0 -Wb,pre_include=${xmlBlaster.home}/${build.src.cpp.dir}/util/XmlBCfg.h -Wb,export_macro=Dll_Export"/>
-               <arg line="${idl.file}"/>
-            </exec>
-            <echo message="IDL compilation returned ${idl.returnvalue}"/>
-         </else>
-      </if>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- Compile xmlBlaster.idl for OMNIORB to create C++ CORBA stubs        -->
-   <!-- =================================================================== -->
-   <target name="cpp-corba-idl-OMNIORB" depends="prepare" description="Compiles xmlBlaster.idl for omniOrb CORBA C++ clients">
-      <switch value="${os.family}" caseinsensitive="true">
-         <case value="unix">
-            <property name="idl.cmd" value="${CORBACPP_HOME}/bin/${CORBACPP_VER}/omniidl" />
-         </case>
-         <default>
-            <property name="idl.cmd" value="${CORBACPP_HOME}/bin/x86_win32/omniidl.exe" />
-         </default>
-      </switch>
-      <uptodate property="idlBuild.done" targetfile="${build.src.cpp.dir}/generated/xmlBlaster.h" value="true">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-      <if><equals arg1="${idlBuild.done}" arg2="true" />
-         <then>
-            <echo message="${corba.product} stubs and skeletons for os=${os.family} are up to date" />
-         </then>
-         <else>
-            <echo message="Generating ${idl.dir}/xmlBlaster.idl ${corba.product} stubs and skeletons for os=${os.family}" />
-            <exec dir="${build.src.cpp.dir}/generated" executable="${idl.cmd}" failonerror="true" resultproperty="idl.returnvalue">
-               <env key="LD_LIBRARY_PATH" path="${CORBACPP_HOME}/lib" /> <!-- Linux -->
-               <env key="PYTHONPATH" path="${CORBACPP_HOME}/lib/python2.2/site-packages" /> <!-- Linux -->
-               <env key="SHLIB_PATH" path="${CORBACPP_HOME}/lib" />      <!-- HPUX,SOLARIS -->
-               <env key="LIBPATH" path="${CORBACPP_HOME}/lib" />         <!-- AIX -->
-               <env key="PATH" path="${CORBACPP_HOME}/bin" />
-               <arg line="-bcxx -Wbh=.h -Wbs=.cpp"/>
-               <arg line="${idl.file}"/>
-            </exec>
-            <echo message="IDL compilation returned ${idl.returnvalue}"/>
-         </else>
-      </if>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- Compile xmlBlaster.idl for ORBIX to create C++ CORBA stubs            -->
-   <!-- =================================================================== -->
-   <target name="cpp-corba-idl-ORBIX" description="Compiles xmlBlaster.idl for CORBA C++ clients">
-      <!-- C++ compilation needs some OS dependend settings (sorry, but we currently only have UNIX & WINDOWS to test) -->
-      <switch value="${os.family}" caseinsensitive="true">
-         <case value="unix">
-            <property name="idl.cmd" value="${CORBACPP_HOME}/${CORBACPP_VER}/bin/idl" />
-         </case>
-         <default>
-            <property name="idl.cmd" value="${CORBACPP_HOME}/asp/5.1/bin/idl.exe" />
-         </default>
-      </switch>
-
-      <!-- Start IDL compiler to create CORBA stubs -->
-      <uptodate property="idlBuild.done" targetfile="${build.src.cpp.dir}/generated/xmlBlasterS.cpp" value="true">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-
-      <if><equals arg1="${idlBuild.done}" arg2="true" />
-         <then>
-            <echo message="${corba.product} stubs and skeletons for os=${os.family} are up to date" />
-         </then>
-         <else>
-            <echo message="Generating ${idl.dir}/xmlBlaster.idl ${corba.product} stubs and skeletons for os=${os.family}" />
-            <exec dir="${build.src.cpp.dir}/generated" executable="${idl.cmd}" failonerror="true" resultproperty="idl.returnvalue">
-               <arg line="-base:-cS.cpp:-hS.h"/>
-               <arg line="-poa:-c.cpp:-h.h:-bS.h"/>
-               <arg line="${idl.file}"/>
-            </exec>
-            <echo message="IDL compilation returned ${idl.returnvalue}"/>
-         </else>
-      </if>
-   </target>
-
-   <!-- =================================================================== -->
-   <!-- Compile xmlBlaster.idl for ORBACUS to create C++ CORBA stubs        -->
-   <!-- =================================================================== -->
-   <target name="cpp-corba-idl-ORBACUS" description="Compiles xmlBlaster.idl for CORBA C++ clients">
-      <!-- C++ compilation needs some OS dependend settings (sorry, but we currently only have UNIX & WINDOWS to test) -->
-      <switch value="${os.family}" caseinsensitive="true">
-         <case value="unix">
-            <property name="idl.cmd" value="${CORBACPP_HOME}/bin/idl" />
-         </case>
-         <default>
-            <property name="idl.cmd" value="${CORBACPP_HOME}/bin/idl.exe" />
-         </default>
-      </switch>
-
-      <!-- Start IDL compiler to create CORBA stubs -->
-      <uptodate property="idlBuild.done" targetfile="${build.src.cpp.dir}/generated/xmlBlaster.cpp" value="true">
-         <srcfiles dir= "${idl.dir}" includes="xmlBlaster.idl"/>
-      </uptodate>
-
-      <if><equals arg1="${idlBuild.done}" arg2="true" />
-         <then>
-            <echo message="${corba.product} stubs and skeletons for os=${os.family} are up to date" />
-         </then>
-         <else>
-            <echo message="Generating ${idl.dir}/xmlBlaster.idl ${corba.product} stubs and skeletons for os=${os.family}" />
-            <exec dir="${build.src.cpp.dir}/generated" executable="${idl.cmd}" failonerror="true" resultproperty="idl.returnvalue">
-               <arg line=""/>
-               <arg line="${idl.file}"/>
-            </exec>
-            <echo message="IDL compilation returned ${idl.returnvalue}"/>
-         </else>
-      </if>
-   </target>
-
-   <!-- =================================================================== -->
    <!-- c++ client integration - create libxmlBlasterClient.sl (so,dll)     -->
    <!-- See http://ant-contrib.sourceforge.net/cc.html                      -->
    <!-- =================================================================== -->
@@ -2632,60 +2465,7 @@ TODO
       </switch>
       -->
 
-      <switch value="${COMPILE_CORBA_PLUGIN}">
-         <case value="1">
-            <echo message="calling ant target cpp-corba-idl-${corba.product} for CORBA protocol support ..." />
-            <antcall target="cpp-corba-idl-${corba.product}"/>  <!-- Call e.g. "cpp-corba-idl-MICO" for MICO -->
-            <echo message="cpp-corba-idl-${corba.product} done, continue with cpp-lib ..." />
-         </case>
-         <default>
-         </default>
-      </switch>
-
       <!-- Build a shared library xmlBlasterClient.so, xmlBlasterClient.sl or xmlBlasterClient.dll -->
-      <!-- A typical compile:
-        g++ -g
-            -fpic -I/opt/local/mico/include -DMICO -c /opt/local/xmlBlaster/src/c++/generated/xmlBlaster.cc
-       -->
-      <!-- A typical shared library link:
-        g++ -shared -g
-            -o /opt/local/xmlBlaster/lib/libxmlBlasterClient.so.0.79d
-            /opt/local/xmlBlaster/src/c++/client/CorbaConnection.o /opt/local/xmlBlaster/src/c++/util/CompatibleCorba.o /opt/local/xmlBlaster/src/c++/util/Log.o /opt/local/xmlBlaster/src/c++/generated/xmlBlaster.o
-      -->
-      <!--
-         cl /W3 -DOMNITHREAD /c /nologo /GX /Zi /Od /GZ /D_DEBUG /MDd /DXMLBLASTER_TAO=1 /D__WIN32__ /D_WIN32_WINNT=0x0400 /D__x86__ /D__NT__ /D__O
-         SVERSION__=4 /D_OMNITHREAD_DLL=1 /DWIN32=1 /D_WINDLL=1 /D_MBCS=1 /D_WINDOWS=1 /IC:\Marcel\xmlBlaster\src\c++ /IC:\Marcel\ACE_wrappers\TAO /IC:\Marce
-         l\ACE_wrappers /IC:\Marcel\ACE_wrappers\TAO\orbsvcs /IC:\Marcel\ACE_wrappers\TAO\include /IC:\Marcel\xmlBlaster\src\c++\generated /IC:\Marcel\ACE_wrap
-         pers\TAO\include\windows /IC:\Marcel\xerces-c2_2_0-win32\src /IC:\Marcel\xerces-c2_2_0-win32\src\xercesc /IC:\Marcel\xerces-c2_2_0-win32\include /IC:\
-         Marcel\xerces-c2_2_0-win32\include\xercesc C:\Marcel\xmlBlaster\src\c++\util\qos\ConnectQosFactory.cpp C:\Marcel\xmlBlaster\src\c++\util\qos\AccessFil
-         terQos.cpp C:\Marcel\xmlBlaster\src\c++\util\key\KeyData.cpp C:\Marcel\xmlBlaster\src\c++\util\Property.cpp C:\Marcel\xmlBlaster\src\c++\util\qos\stor
-         age\CbQueueProperty.cpp C:\Marcel\xmlBlaster\src\c++\util\Constants.cpp
-
-         link @C:\Marcel\xmlBlaster\lib\xmlBlasterClient.rsp
-           Creating library xmlBlasterClient.lib and object xmlBlasterClient.exp
-
-         === xmlBlasterClient.rsp contains: ===
-         /NOLOGO
-         /DEBUG
-         /DLL
-         /INCREMENTAL:NO
-         /OUT:xmlBlasterClient.dll
-         ..\..\ACE_wrappers\ace\aced.lib
-         ..\..\ACE_wrappers\TAO\tao\TAOd.lib
-         ..\..\ACE_wrappers\TAO\tao\PortableServer\TAO_PortableServerd.lib
-         ..\..\ACE_wrappers\TAO\orbsvcs\orbsvcs\TAO_CosNamingd.lib
-         ..\..\xerces-c2_2_0-win32\lib\xerces-c_2.lib
-         ..\build\obj\QueryKeyData.obj
-         ..\build\obj\Timeout.obj
-         ...
-
-        RESULT:
-         06/24/2003  11:46 AM         3,178,496 xmlBlasterClient.dll
-         06/24/2003  11:46 AM           668,081 xmlBlasterClient.exp
-         06/24/2003  11:46 AM         1,098,054 xmlBlasterClient.lib
-         06/24/2003  11:46 AM         7,195,648 xmlBlasterClient.pdb
-         06/24/2003  11:46 AM             2,957 xmlBlasterClient.rsp
-       -->
       <mkdir dir="${cpp.obj.dir}"/>
 
       <!-- CPP_LINK==shared links a shared library xmlBlaster/lib/libxmlBlaster.so -->
@@ -2703,7 +2483,7 @@ TODO
          <fileset dir="${build.src.cpp.dir}/generated" includes="**/*.cpp"/>
          <fileset dir="${build.src.cpp.dir}/util" includes="**/*.cpp" excludes="**/SQLiteQueuePlugin.*"/>
          <fileset dir="${build.src.cpp.dir}/client" includes="**/*.cpp"
-                  excludes="${COMPILE_SOCKET_EXCLUDES},${COMPILE_CORBA_EXCLUDES}" />
+                  excludes="${COMPILE_SOCKET_EXCLUDES}" />
                         <fileset dir="${build.src.cpp.dir}/authentication" includes="**/*.cpp" />
                         <fileset dir="${build.src.cpp.dir}/contrib" includes="**/*.cpp" />
          <!-- i don't think we need these libs. Boost 1.30 comes with all the classes defined here
@@ -2718,39 +2498,28 @@ TODO
          <includepath location="${build.src.cpp.dir}" />
 
          <!-- sysincludepath location="${STL_HOME}/stlport" /-->
-         <sysincludepath location="${CORBACPP_HOME}" if="TAO" /> <!-- TAO -->
-         <sysincludepath location="${CORBACPP_HOME}/.." if="TAO" /> <!-- TAO -->
-         <sysincludepath location="${CORBACPP_HOME}/orbsvcs" if="TAO" /> <!-- TAO -->
-         <sysincludepath location="${CORBACPP_HOME}/include" /> <!-- MICO, OMNIORB -->
-         <sysincludepath location="${CORBACPP_HOME}/include/omniORB4" /> <!-- MICO, OMNIORB -->
          <sysincludepath location="${build.src.cpp.dir}/generated" /> <!-- ORBACUS -->
 
-         <sysincludepath location="${CORBACPP_HOME}/include/windows" if="MICO,windows" /> <!-- MICO necessary for mico on win32 -->
-         <sysincludepath location="${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/include" if="ORBIX,unix" />
-         <sysincludepath location="${CORBACPP_HOME}/asp/${CORBACPP_VER}/include" if="ORBIX,windows" />
          <sysincludepath location="${xerces.include.dir}" />           <!-- Since xerces 1.7.0 (inclusive xerces 2.6) -->
 
          <includepath location="${build.src.c.dir}" />   <!-- Using the C SOCKET client library -->
-         
+
          <defineset> <!-- See compiler id="base-msvc" at top of file -->
            <define name="XBL_IDL_WITH_WSTRING" value="1" if="XBL_IDL_WITH_WSTRING" />
-           <define name="COMPILE_CORBA_PLUGIN" value="1" if="COMPILE_CORBA_DEFINE" />   <!-- Add the Corba protocol plugin? -->
            <define name="COMPILE_SOCKET_PLUGIN" value="1" if="COMPILE_SOCKET_DEFINE" />   <!-- Add the C socket library wrapper plugin? -->
-           <define name="XMLBLASTER_${corba.product}" value="1" />   <!-- "XMLBLASTER_TAO" or "XMLBLASTER_MICO" or "XMLBLASTER_ORBIX" etc., see client/protocol/corba/CompatibleCorba.h -->
            <define name="XMLBLASTER_COMPILE_LOG4CPLUS_PLUGIN" value="1" if="COMPILE_LOG4CPLUS_DEFINE" />   <!-- Add the log4cplus logging library -->
            <define name="XMLBLASTER_PERSISTENT_QUEUE" value="1" if="XMLBLASTER_PERSISTENT_QUEUE" /> <!-- Use persistent queue -->
            <define name="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" value="1" if="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" /> <!-- Use persistent queue -->
            <define name="XMLBLASTER_ZLIB" value="1" if="XMLBLASTER_ZLIB" /> <!-- Add command line define -->
            <define name="XMLBLASTER_NO_RCSID" value="1" if="XMLBLASTER_NO_RCSID" /> <!-- no rcsid string if svnversion makes problem in Global.cpp -->
 
-           <define name="__WIN32__" if="windows"/>                   <!-- omnithread, OMNIORB -->
+           <define name="__WIN32__" if="windows"/>
            <define name="RTCs" value="1" if="windows" /> <!-- show stack problems -->
            <define name="RTCu" value="1" if="windows" /> <!-- show uninitialized vars -->
            <define name="_WIN32_WINNT" value="0x0400" if="windows"/> <!-- omnithread, OMNIORB -->
-           <define name="__x86__" if="windows"/>                     <!-- omnithread, OMNIORB -->  <!-- ${sun.cpu.endian}="little" -->
-           <define name="__NT__" if="windows"/>                      <!-- omnithread, OMNIORB -->
-           <define name="__OSVERSION__" value="4" if="windows"/>     <!-- omnithread, OMNIORB -->
-           <define name="_OMNITHREAD_DLL" value="1" if="windows"/>   <!-- omnithread, OMNIORB -->
+           <define name="__x86__" if="windows"/>
+           <define name="__NT__" if="windows"/>
+           <define name="__OSVERSION__" value="4" if="windows"/>
 
            <undefine name="HAVE_LSTAT" if="windows" /> <!-- log4cplus only configurator.cxx:604-->
            <define name="LOG4CPLUS_BUILD_DLL" value="1" if="windows" /> <!-- log4cplus only -->
@@ -2801,35 +2570,13 @@ TODO
          </linker>
 
          <linker name="msvc" if="use-msvc"> <!-- linker does not support nested switch -->
-            <!-- TAO -->
-            <fileset dir="${CORBACPP_HOME}/../ace" includes="ace${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/tao" includes="TAO${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/tao/PortableServer" includes="TAO_PortableServer${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/orbsvcs/orbsvcs" includes="TAO_CosNaming${tao.lib.type}.lib" if="TAO,windows" />
-
-            <!-- libset dir="${STL_HOME}/lib" libs="stlport_gcc" /-->
-
-            <!-- MICO -->
-            <libset dir="${CORBACPP_HOME}/win32-bin" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO,windows" />
-            <libset dir="${CORBACPP_HOME}/win32-bin/lib" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO,windows" />
-            <syslibset libs="ws2_32" if="MICO,windows" />
-
-            <!-- ORBIX -->
-            <libset dir="${CORBACPP_HOME}/asp/${CORBACPP_VER}/lib" libs="${ORBIX_LIBS}" if="ORBIX" />
-
-            <!-- OMNIORB -->
-            <libset dir="${CORBACPP_HOME}/lib/${CORBACPP_VER}" libs="${OMNIORB_LIBS}" if="OMNIORB" />
-
-            <!-- ORBACUS -->
-            <libset dir="${CORBACPP_HOME}/lib" libs="${ORBACUS_LIBS}" if="ORBACUS" />
-
             <!-- XERCES XML parser -->
             <libset dir="${xerces.lib.dir}" libs="${xerces.lib.name}${CPP_DEBUG_POSTFIX}" if="windows" />
 
             <!-- xmlBlasterClientC.so -->
             <libset dir="${lib.dir}" libs="${c.lib.name}" />
 
-            <!-- libsqlite.so --> 
+            <!-- libsqlite.so -->
             <libset dir="${sqlite.lib.dir}" libs="sqlite" if="XMLBLASTER_PERSISTENT_QUEUE" />
             <libset dir="${sqlite.lib.dir}" libs="sqlite3" if="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" />
 
@@ -2868,18 +2615,13 @@ TODO
                      -L/opt/local/mico/lib -lmicocoss2.3.6
                      -L/home/xmlblast/xmlBlaster/lib -lxmlBlasterClient -lstdc++
 
-       Using STLport 4.5.1 gives a problem when linking an executable (on Linux):
-           /home/xmlblast/xmlBlaster/lib/libxmlBlasterClient.so: undefined reference to `CORBA::UserException::_print(_STL::basic_ostream<char, _STL::char_traits<char> > &) const'
-
       Windows:
        set CFLAGS=/c /nologo /D_WINDOWS /GX /GR /TP /MTd  /DMICO=1 /I.  /IE:\mico\include /IE:\mico\include\windows /nologo /D_WINDOWS /IE:\xmlBlaster\src\c++
        cl.exe %CFLAGS% /FoE:\xmlBlaster\build\obj\Log.obj E:\xmlBlaster\src\c++\util\Log.cpp
        cl.exe %CFLAGS% /FoE:\xmlBlaster\build\obj\xmlBlaster.obj E:\xmlBlaster\src\c++\generated\xmlBlaster.cpp
-       cl.exe %CFLAGS% /FoE:\xmlBlaster\build\obj\CompatibleCorba.obj E:\xmlBlaster\src\c++\util\CompatibleCorba.cpp
-       cl.exe %CFLAGS%  /IE:\xerces-c-src1_6_0\src /IE:\xerces-c-src1_6_0\include /FoE:\xmlBlaster\build\obj\CorbaConnection.obj E:\xmlBlaster\src\c++\client\CorbaConnection.cpp
    -->
    <target name="cpp-test" depends="prepare-cpp" description="Create C++ test clients">
-      <foreach list="TestRequestResponse,TestQueue,TestProperty,TestClientProperty,TestLeaveServer,TestGet,TestSub,TestStringTrim,TestCommand,TestConnectQos,TestEmbeddedServer,TestFailsafe,TestConnect,TestSubXPath,TestRam,TestTimeout,TestTimestamp,TestCorbaDriver,TestThread,TestKeys,TestDoubleGlobal"
+      <foreach list="TestRequestResponse,TestQueue,TestProperty,TestClientProperty,TestLeaveServer,TestGet,TestSub,TestStringTrim,TestCommand,TestConnectQos,TestEmbeddedServer,TestFailsafe,TestConnect,TestSubXPath,TestRam,TestTimeout,TestTimestamp,TestThread,TestKeys,TestDoubleGlobal"
                target="compileCppExe" param="exeName" delimiter="," inheritAll="true">
          <param name="compileCppSourcePath" value="${testsuite.dir}/src/c++" />
       </foreach>
@@ -2934,26 +2676,13 @@ TODO
          <includepath location="${build.src.cpp.dir}" />
          <!-- sysincludepath location="${STL_HOME}/stlport" / -->
 
-         <sysincludepath location="${CORBACPP_HOME}" if="TAO" />          <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/.." if="TAO" />       <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/orbsvcs" if="TAO" />  <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/include" if="MICO" /> <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/include" if="OMNIORB" /> <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/include" if="ORBACUS" /> <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${build.src.cpp.dir}/generated" if="ORBACUS" /> <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/include" if="ORBIX,unix" /> <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-         <sysincludepath location="${CORBACPP_HOME}/asp/${CORBACPP_VER}/include" if="ORBIX,windows" />
-         <sysincludepath location="${CORBACPP_HOME}/shlib" if="ORBIX" />  <!-- TestCorbaDriver.cpp only which uses CORBA directly -->
-
          <sysincludepath location="${xerces.include.dir}" />              <!-- Since xerces 1.7.0 -->
 
          <!-- syslibset dir="/usr/lib" libs="stdc++" if="unix"/ -->
 
          <defineset> <!-- See compiler id="base-msvc" at top of file -->
            <define name="XBL_IDL_WITH_WSTRING" value="1" if="XBL_IDL_WITH_WSTRING" />
-           <define name="COMPILE_CORBA_PLUGIN" value="1" if="COMPILE_CORBA_DEFINE" />   <!-- Add the Corba protocol plugin? -->
            <define name="COMPILE_SOCKET_PLUGIN" value="1" if="COMPILE_SOCKET_DEFINE" />   <!-- Add the C socket library wrapper plugin? -->
-           <define name="XMLBLASTER_${corba.product}" value="1" />   <!-- "XMLBLASTER_TAO" or "XMLBLASTER_MICO" or "XMLBLASTER_ORBIX" etc., see client/protocol/corba/CompatibleCorba.h -->
            <define name="XMLBLASTER_COMPILE_LOG4CPLUS_PLUGIN" value="1" if="COMPILE_LOG4CPLUS_DEFINE" />   <!-- Add the log4cplus logging library -->
            <define name="XMLBLASTER_PERSISTENT_QUEUE" value="1" if="XMLBLASTER_PERSISTENT_QUEUE" /> <!-- Use persistent queue -->
            <define name="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" value="1" if="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" /> <!-- Use persistent queue -->
@@ -2966,7 +2695,6 @@ TODO
            <define name="__x86__" if="windows"/>                     <!-- omnithread, OMNIORB -->  <!-- ${sun.cpu.endian}="little" -->
            <define name="__NT__" if="windows"/>                      <!-- omnithread, OMNIORB -->
            <define name="__OSVERSION__" value="4" if="windows"/>     <!-- omnithread, OMNIORB -->
-           <define name="_OMNITHREAD_DLL" value="1" if="windows"/>   <!-- omnithread, OMNIORB -->
 
            <undefine name="HAVE_LSTAT" if="windows" /> <!-- log4cplus only configurator.cxx:604-->
            <define name="LOG4CPLUS_BUILD_DLL" value="1" if="windows" /> <!-- log4cplus only -->
@@ -2993,10 +2721,6 @@ TODO
 
          <linker name="g++"  if="use-gcc">
             <linkerarg value="${LDFLAGS}" if="LDFLAGS"/>
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/../ace" if="TAO" unless="OSX" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/lib" if="MICO" unless="OSX" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/lib" if="OMNIORB" unless="OSX" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" if="ORBIX" unless="OSX" />
             <linkerarg value="-Wl,-rpath=${xerces.lib.dir}" unless="OSX"/>
             <linkerarg value="-Wl,-rpath=${lib.dir.absolute}" unless="OSX" />
             <linkerarg value="-Wl,-rpath=${sqlite.lib.dir}" if="XMLBLASTER_PERSISTENT_QUEUE" unless="OSX" />
@@ -3007,28 +2731,6 @@ TODO
             <!-- Since XCode 3.0 -rpath is supported with /usr/bin/ld, but gcc 4.0 or 4.2 does not seem to use this ld-->
             <!-- So you need to set:  -->
             <!-- export DYLD_LIBRARY_PATH=/Users/marcel/xerces-c_2_8_0-x86-macosx-gcc_4_0/lib:/Users/marcel/xmlBlaster/lib -->
-
-
-            <!-- TAO -->
-            <libset dir="${CORBACPP_HOME}/../ace" libs="ACE" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/tao" libs="TAO" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/tao/PortableServer" libs="TAO_PortableServer" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/orbsvcs/orbsvcs" libs="TAO_CosNaming" if="TAO" />
-
-            <!-- libset dir="${STL_HOME}/lib" libs="stlport_gcc" /-->
-
-            <!-- MICO -->
-            <libset dir="${CORBACPP_HOME}/bin" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO" />
-            <libset dir="${CORBACPP_HOME}/lib" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO" />
-
-            <!-- ORBIX -->
-            <libset dir="${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" libs="${ORBIX_LIBS}" if="ORBIX" />
-
-            <!-- OMNIORB-->
-            <libset dir="${CORBACPP_HOME}/lib/${CORBACPP_VER}" libs="${OMNIORB_LIBS}" if="OMNIORB" />
-
-            <!-- ORBACUS-->
-            <libset dir="${CORBACPP_HOME}/lib" libs="${ORBACUS_LIBS}" if="ORBACUS" />
 
             <!-- xmlBlasterClient.so -->
             <libset dir="${lib.dir}" libs="${cpp.lib.name}" />
@@ -3057,37 +2759,12 @@ TODO
          <linker name="icc"  if="use-icc">
             <linkerarg value="${LDFLAGS}" if="LDFLAGS"/>
 
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/../ace" if="TAO" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/lib" if="MICO" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/lib" if="OMNIORB" />
-            <linkerarg value="-Wl,-rpath=${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" if="ORBIX" />
             <linkerarg value="-Wl,-rpath=${xerces.lib.dir}" />
             <linkerarg value="-Wl,-rpath=${lib.dir.absolute}" />
             <linkerarg value="-Wl,-rpath=${sqlite.lib.dir}" if="XMLBLASTER_PERSISTENT_QUEUE" />
             <linkerarg value="-Wl,-rpath=${sqlite.lib.dir}" if="XMLBLASTER_PERSISTENT_QUEUE_SQLITE3" />
             <linkerarg value="-Wl,-rpath=${zlib.lib.dir}" if="XMLBLASTER_ZLIB" />
             <linkerarg value="-Wl,-rpath=${ICC_HOME}/lib" if="ICC_HOME" />
-
-            <!-- TAO -->
-            <libset dir="${CORBACPP_HOME}/../ace" libs="ACE" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/tao" libs="TAO" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/tao/PortableServer" libs="TAO_PortableServer" if="TAO" />
-            <libset dir="${CORBACPP_HOME}/orbsvcs/orbsvcs" libs="TAO_CosNaming" if="TAO" />
-
-            <!-- libset dir="${STL_HOME}/lib" libs="stlport_gcc" /-->
-
-            <!-- MICO -->
-            <libset dir="${CORBACPP_HOME}/bin" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO" />
-            <libset dir="${CORBACPP_HOME}/lib" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO" />
-
-            <!-- ORBIX -->
-            <libset dir="${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" libs="${ORBIX_LIBS}" if="ORBIX" />
-
-            <!-- OMNIORB-->
-            <libset dir="${CORBACPP_HOME}/lib/${CORBACPP_VER}" libs="${OMNIORB_LIBS}" if="OMNIORB" />
-
-            <!-- ORBACUS-->
-            <libset dir="${CORBACPP_HOME}/lib" libs="${ORBACUS_LIBS}" if="ORBACUS" />
 
             <!-- XERCES XML parser -->
             <libset dir="${xerces.lib.dir}" libs="${xerces.lib.name}" />
@@ -3114,23 +2791,6 @@ TODO
             <linkerarg value="${LDFLAGS}" if="LDFLAGS"/>
             <linkerarg value="${LDFLAGS2}" if="LDFLAGS2"/>
             <linkerarg value="${LDFLAGS3}" if="LDFLAGS3"/>
-            <!-- TAO -->
-            <fileset dir="${CORBACPP_HOME}/../ace" includes="ace${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/tao" includes="TAO${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/tao/PortableServer" includes="TAO_PortableServer${tao.lib.type}.lib" if="TAO,windows" />
-            <fileset dir="${CORBACPP_HOME}/orbsvcs/orbsvcs" includes="TAO_CosNaming${tao.lib.type}.lib" if="TAO,windows" />
-
-            <!-- libset dir="${STL_HOME}/lib" libs="stlport_gcc" /-->
-
-            <!-- MICO -->
-            <libset dir="${CORBACPP_HOME}/win32-bin" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO,windows" />
-            <libset dir="${CORBACPP_HOME}/win32-bin/lib" libs="mico${CORBACPP_VER},micocoss${CORBACPP_VER}" if="MICO,windows" />
-
-            <!-- ORBIX -->
-            <libset dir="${CORBACPP_HOME}/asp/${CORBACPP_VER}/lib" libs="${ORBIX_LIBS}" if="ORBIX" />
-
-            <!-- OMNIORB -->
-            <libset dir="${CORBACPP_HOME}/lib/${CORBACPP_VER}" libs="${OMNIORB_LIBS}" if="OMNIORB" />
 
             <!-- XERCES XML parser -->
             <libset dir="${xerces.lib.dir}" libs="${xerces.lib.name}" if="windows" />
@@ -3153,9 +2813,6 @@ TODO
             <!-- purify CC -i -ldl -lpthread -lsocket -lposix4 -lnsl ... -->
             <syslibset dir="/lib" libs="socket,posix4,nsl" if="PURIFY" /> <!-- ORBIX only? -->
 
-            <!-- ORBIX -->
-            <libset dir="${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" libs="${ORBIX_LIBS}" if="ORBIX" />
-
             <!-- XERCES XML parser -->
             <libset dir="${xerces.lib.dir}" libs="${xerces.lib.name}" />
 
@@ -3175,12 +2832,10 @@ TODO
             <linkerarg value="-i"/>
             <linkerarg value="-lpthread"/>
             <linkerarg value="-lsocket"/>
-            <!-- linkerarg value="-L${CORBACPP_HOME}/${CORBACPP_VER}/${CXX}/lib" if="ORBIX" / -->
             <!-- linkerarg value="-L${xerces.lib.dir}" / -->
             <!-- linkerarg value="-L${lib.dir.absolute}" / -->
-            <linkerarg value="-L${CORBACPP_HOME}/shlib/posix" if="ORBIX" />
             <!-- Burn .so path into executables: -->
-            <linkerarg value="-R ${CORBACPP_HOME}/shlib:${CORBACPP_HOME}/shlib/posix:${lib.dir.absolute}:${xerces.lib.dir}" if="ORBIX" />
+            <linkerarg value="-R ${lib.dir.absolute}:${xerces.lib.dir}" if="ORBIX" />
 
             <syslibset dir="/lib" libs="dl" />
             <syslibset dir="/lib" libs="rt" />
@@ -3492,7 +3147,6 @@ TODO
           <fileset dir="${lib.dir}" includes="*xmlBlasterClient${CPP_DEBUG_POSTFIX}.*,history.xml"/>
           <fileset dir="${testsuite.dir}/src/c++/bin" includes="*"/>
           <fileset dir="${demo.dir}/c++/bin" includes="*"/>
-          <fileset dir="${idl.dir}" includes="*Idl/*.java"/>
        </delete>
     </target>
 
@@ -3534,11 +3188,11 @@ TODO
       <exec executable="${csharp.compiler.exe}" dir="${src.csharp.dir}" failonerror="true" failifexecutionfails="false">
          <arg line="-debug+ /unsafe /warn:4 -out:${csharp.out.exe} PInvokeCE.cs XmlBlasterAccess.cs Key.cs Qos.cs TestPinvoke.cs util/*.cs service/*.cs"/>
       </exec>
-      <echo message="Created C# demo ${src.csharp.dir}/${csharp.out.exe}"/> 
+      <echo message="Created C# demo ${src.csharp.dir}/${csharp.out.exe}"/>
    </target>
 
    <!--
-    Using mono 'mcs' for C#1 or 'gmcs' for C#2 
+    Using mono 'mcs' for C#1 or 'gmcs' for C#2
     mcs /d:"XMLBLASTER_MONO;BLA;BLUB" -debug+ -out:Hello.exe NativeC.cs XmlBlasterAccess.cs Key.cs Qos.cs Hello.cs
    -->
    <target name="csharp-mono" depends="prepare" description="Compile C# demo client" if="unix">
@@ -3548,8 +3202,8 @@ TODO
       <exec executable="${csharp.compiler.exe}" dir="${src.csharp.dir}" failonerror="true" failifexecutionfails="false">
          <arg line="-debug+ /unsafe /warn:4 /define:'XMLBLASTER_MONO' -out:${csharp.out.exe} PInvokeCE.cs NativeC.cs client/XmlBlasterAccess.cs client/Key.cs client/Qos.cs Hello.cs util/*.cs service/*.cs"/>
       </exec>
-      <echo message="Created C# demo ${src.csharp.dir}/${csharp.out.exe}"/> 
-      <echo message="Usage: 'mono ${src.csharp.dir}/${csharp.out.exe} -dispatch/connection/plugin/socket/hostname localhost'"/> 
+      <echo message="Created C# demo ${src.csharp.dir}/${csharp.out.exe}"/>
+      <echo message="Usage: 'mono ${src.csharp.dir}/${csharp.out.exe} -dispatch/connection/plugin/socket/hostname localhost'"/>
    </target>
 
    <target name="bin-win-prepare" depends="prepare,revisionnumber">
@@ -3566,26 +3220,24 @@ TODO
             Compile a 'Debug' and a 'Release' variant and copy Relase\xerces-c_2.* to Debug\
 
          XMLBLASTER_COMPILE_LOG4CPLUS_PLUGIN=1
-         
+
          XMLBLASTER_ZLIB=1
          zlib.include.dir=E:/zlib/include
          zlib.lib.dir=E:/zlib/lib
          zlib.lib.name=zdll
          zlib.dll.name=zlib1.dll
-         
+
          xerces.include.dir=E:/xerces-c-src_2_7_0/src
          xerces.lib.dir=E:/xerces-c-src_2_7_0/Build/Win32/VC7.1/Debug
          xerces.lib.name=xerces-c_2
          xerces.dll.name=xerces-c_2_7
-         
+
          XMLBLASTER_PERSISTENT_QUEUE=1
          XMLBLASTER_PERSISTENT_QUEUE_SQLITE3=1
          sqlite.include.dir=E:/sqlite
          sqlite.lib.dir=E:/sqlite
-         
+
          COMPILE_SOCKET_PLUGIN = 1
-         COMPILE_CORBA_PLUGIN  = 0
-         corba.product         = NONE
 
          build c-delete cpp-delete
          build -Dc.debug=true -Dcpp.debug=true c cpp
@@ -3593,7 +3245,7 @@ TODO
          recompile c client lib with VC++ (to be C# compatible, i couldn't find out which compiler setting is wrong, but ant-dlls are not found by csharp, dumpbin.exe shows differernces)
          build csharp
        -->
-      
+
       <mkdir dir="${bin-win.dir}"/>
       <tstamp>
          <format property="touch.time" pattern="yyyy-MM-dd hh:mm aa"/>
@@ -3615,7 +3267,7 @@ Version:
    pthreads 2.8.0 (for ARM 2.8 with WINCE patch)
 
    zlib 1.2.3
-   
+
 
 
 See:

@@ -35,8 +35,8 @@ import java.util.zip.Inflater;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import javax.mail.internet.AddressException;
-import javax.mail.internet.InternetAddress;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 
 /**
  * Base class to handle request/reply for emails.
@@ -438,8 +438,10 @@ public abstract class EmailExecutor extends  RequestReplyExecutor implements I_R
             
             if (i==0 && msgInfos.length > 1 && MethodName.CONNECT.equals(msgInfo.getMethodName())) {
                // If multiple requests where bundled pass the others the secret session id
-               for (int k=1; k<msgInfos.length; k++)
+               for (int k=1; k<msgInfos.length; k++) {
                   msgInfos[k].setSecretSessionId(msgInfo.getSecretSessionId());
+                  msgInfos[k].setConnectionQosFormat(msgInfo.getConnectionQosFormat());
+               }
             }
          } catch (Throwable e) {
             if (log.isLoggable(Level.FINE))
@@ -466,7 +468,7 @@ public abstract class EmailExecutor extends  RequestReplyExecutor implements I_R
                this.senderLoopProtectionMap.put(loopProtection.key, loopProtection);
             }
          }
-         // long currRequestId = new Long(msgInfo.getRequestId()).longValue();
+         // long currRequestId = Long.valueOf(msgInfo.getRequestId()).longValue();
          long currRequestId = msgInfo.getRequestSequence();
          
          if (MethodName.PING.equals(msgInfo.getMethodName())) {

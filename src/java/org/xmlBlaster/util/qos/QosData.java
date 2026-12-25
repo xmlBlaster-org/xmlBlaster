@@ -5,9 +5,11 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.qos;
 
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.util.logging.Logger;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.Timestamp;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.RcvTimestamp;
@@ -18,6 +20,8 @@ import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.property.PropBoolean;
+
+import com.fasterxml.jackson.core.JsonGenerator;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -33,6 +37,48 @@ import java.util.Properties;
  */
 public abstract class QosData implements java.io.Serializable, Cloneable
 {
+	// jsonStr Jackson -> map 
+	private Map<String, Object> map;
+	
+	// "status" , "OK"
+	public String getString(String key, String defaultValue) {
+		Object tmp = map.get(key);
+		if (tmp == null) 
+			return defaultValue;
+		return tmp.toString();
+	}
+	
+	public String getStatus() {
+		return getString("status", "OK");
+	}
+	
+//	RouteInfo getRoutInfo() {
+//		!!!! JsonNode jsonNode = map.get("routeInfo");
+//		--> new RouteInfo
+//		
+//	}
+
+	public boolean getString(String key, boolean defaultValue) {
+		Object tmp = map.get(key);
+		if (tmp == null) 
+			return defaultValue;
+		return Boolean.valueOf(tmp.toString());
+	}
+	
+//	toXml() {
+//		return "<qos>...<status>OK</status>
+//	}
+//	
+//	toJson() {
+//		return "{ \"qos\" "status":"OK"
+//	}
+//	
+//	parse(data) {
+		
+//return qosData;
+//		}
+
+	
    private static final long serialVersionUID = -8909581788281969020L;
    protected transient Global glob;
    private static Logger log = Logger.getLogger(QosData.class.getName());
@@ -376,31 +422,49 @@ public abstract class QosData implements java.io.Serializable, Cloneable
       return false;
    }
 
+   public abstract void setQosFormat(QosFormatEnum qosFormat);
+
+
    /**
     * The data size for persistence
     * @return The size in bytes of the data in XML form
     */
    public int size() {
-      return toXml().length();
+      return serialize().length();
    }
 
-   /** The literal XML string of the QoS */
-   public abstract String toXml();
+   /** The literal XML/JSON string of the QoS 
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    */
+   public abstract String serialize();
 
    /**
-    * Dump state of this object into a XML ASCII string.
+    * Dump state of this object into a XML/JSON ASCII string.
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
     * <br>
     * @param extraOffset indenting of tags for nice output
     * @param forceReadable hint to dump in human readable form (avoid Base64)
     * @return internal state of the query as a XML ASCII string
     * 
     */
-   public abstract String toXml(String extraOffset, Properties props);
+   public abstract String serialize(String extraOffset, Properties props);
    
-   public String toXmlReadable() {
+   /**
+    * NOTE: currently only has effect on XML 
+    * <br>
+    * <b>Warning</b>: To reliably get XML or JSON use the corresponding
+    *  factory.writeObject() method of a SAX or JSON factory
+    * <br>
+    * @return the readable XML or unchanged JSON string
+    */
+   public String serializeReadable() {
       Properties props = new Properties();
       props.put(Constants.TOXML_FORCEREADABLE, ""+true);
-      return toXml("", props);
+      return serialize("", props);
    }
    
    /*
@@ -801,6 +865,20 @@ public abstract class QosData implements java.io.Serializable, Cloneable
       }
    }
 
+   public void writePropertiesJson(JsonGenerator gen) throws IOException {
+      synchronized (this.clientPropertiesMutex) {
+         if (this.clientProperties.size() > 0) {
+            Object[] arr = this.clientProperties.keySet().toArray();
+            gen.writeArrayFieldStart("clientProperties");
+            for (int i=0; i < arr.length; i++) {
+               ClientProperty p = this.clientProperties.get(arr[i]);
+               p.toCompactJson(gen);
+            }
+            gen.writeEndArray();
+         }
+      }
+   }
+   
    public final String writePropertiesXml(String offset) {
       return writePropertiesXml(offset, false);
    }

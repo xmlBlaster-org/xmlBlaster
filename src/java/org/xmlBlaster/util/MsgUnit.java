@@ -16,6 +16,10 @@ import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.key.KeyData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
+import org.xmlBlaster.util.qos.I_DisconnectQosFactory;
+import org.xmlBlaster.util.qos.I_MsgQosFactory;
+import org.xmlBlaster.util.qos.I_QueryQosFactory;
 import org.xmlBlaster.util.qos.QosData;
 
 /**
@@ -70,27 +74,28 @@ public final class MsgUnit implements java.io.Serializable
          // The proper way, but then we need to import package engine.qos
          //PublishQosServer qos = new PublishQosServer(glob, qos); // sets timestamp etc.
          //this.qosData = qos.getData();
-         this.qosData = this.glob.getMsgQosFactory().readObject(qos);
+         this.qosData = I_MsgQosFactory.parse(this.glob, qos);
          //boolean fromPersistenceStore = false;
          //if (!fromPersistenceStore)
          //   this.qosData.touchRcvTimestamp();
          this.keyData = this.glob.getMsgKeyFactory().readObject(key);
       }
       else if (methodName == MethodName.UPDATE || methodName == MethodName.UPDATE_ONEWAY) {
-         this.qosData = this.glob.getMsgQosFactory().readObject(qos);
+         this.qosData = I_MsgQosFactory.parse(this.glob, qos);
          this.keyData = this.glob.getMsgKeyFactory().readObject(key);
       }
       else if (methodName == MethodName.SUBSCRIBE || methodName == MethodName.UNSUBSCRIBE ||
                methodName == MethodName.GET || methodName == MethodName.ERASE) {
-         this.qosData = this.glob.getQueryQosFactory().readObject(qos);
+         this.qosData = I_QueryQosFactory.parse(this.glob, qos);
          this.keyData = this.glob.getQueryKeyFactory().readObject(key);
       }
       else if (methodName == MethodName.CONNECT) {
-         this.qosData = this.glob.getConnectQosFactory().readObject(qos);
+         // this.qosData = this.glob.getConnectQosFactory().readObject(qos);
+         this.qosData = I_ConnectQosFactory.parse(glob, qos);
          this.keyData = null;
       }
       else if (methodName == MethodName.DISCONNECT) {
-         this.qosData = this.glob.getDisconnectQosFactory().readObject(qos);
+         this.qosData = I_DisconnectQosFactory.parse(this.glob, qos);
          this.keyData = null;
       }
       else {
@@ -172,6 +177,33 @@ public final class MsgUnit implements java.io.Serializable
       this.keyData = (key==null) ? (KeyData)old.getKeyData().clone() : key;
       setContent( (content==null) ? old.getContent() : content);
    }
+   
+   /**
+    * Clone this message unit (but not the content). 
+    * <p>
+    *  In order to keep up with performance we don't encapsulate the content in an immutable object.
+    *  Keep in mind however that you should never (ever) change the content of a MsgUnit since
+    *  such a change would affect the messages to all other reference of this message (e.g. subscribers)
+    *  and therefore it might lead to unpredictable (and undesired) results.
+    * </p>
+    * <p>Example:</p>
+    * <pre> 
+    * byte[] content = msgUnit.getContent();
+    * content[6] = (byte)'A';  // NOT ALLOWED !
+    * </pre> 
+    * @param old       The MsgUnit to clone
+    * @param key       The new key to use, if you pass 'null' the old is shallow cloned
+    * @param content   If you pass null note that the byte[] is a reference
+    *                     to the original and you should not manipulate it
+    * @param qosFormat The new qosFormat to use, the old qos is shallow cloned
+    */
+   public MsgUnit(MsgUnit old, KeyData key, byte[] content, QosFormatEnum qosFormat) {
+      glob = old.getGlobal();
+      this.qosData = (QosData)old.getQosData().clone();
+      this.qosData.setQosFormat(qosFormat);
+      this.keyData = (key==null) ? (KeyData)old.getKeyData().clone() : key;
+      setContent( (content==null) ? old.getContent() : content);
+   }
 
   /*
    public MsgUnit(MsgUnit old, MsgKeyData key, byte[] content, MsgQosData qos) {
@@ -205,6 +237,15 @@ public final class MsgUnit implements java.io.Serializable
       else
          this.content = content;
    }
+   
+   public void setContentStr(String contentStr) {
+      if (contentStr == null || contentStr.length() == 0) {
+         this.content = EMPTY_BYTEARR;
+      }
+      else {
+         this.content = Constants.toUtf8Bytes(contentStr);
+      }
+   }   
 
    /**
     * The key oid, can be null if not a PUBLISH or UPDATE
@@ -269,11 +310,11 @@ public final class MsgUnit implements java.io.Serializable
     * @return never null
     */
    public String getQos() {
-      return this.qosData.toXml();
+      return this.qosData.serialize();
    }
 
    public byte[] getQosBytes() {
-      return Constants.toUtf8Bytes(qosData.toXml());
+      return Constants.toUtf8Bytes(qosData.serialize());
    }
    /**
     * The parsed key. 
@@ -341,7 +382,7 @@ public final class MsgUnit implements java.io.Serializable
       return new MsgUnitRaw(this,
                             (this.keyData == null) ? null : Constants.toUtf8Bytes(this.keyData.toXml()),
                             this.content,
-                            (this.qosData == null) ? null : Constants.toUtf8Bytes(this.qosData.toXml()));
+                            (this.qosData == null) ? null : Constants.toUtf8Bytes(this.qosData.serialize()));
    }
 
    /**
@@ -432,7 +473,7 @@ public final class MsgUnit implements java.io.Serializable
       MsgUnitRaw msgUnitRaw = new MsgUnitRaw(
             (this.keyData != null) ? this.keyData.toXml(extraOffset) : "",
             this.content,
-            this.qosData.toXml(extraOffset, props));
+            this.qosData.serialize(extraOffset, props));
       ByteArrayOutputStream out = new ByteArrayOutputStream();
       try {
          msgUnitRaw.toXml(extraOffset, out, props, qosData.getContentCharset());
@@ -475,7 +516,7 @@ public final class MsgUnit implements java.io.Serializable
       }
 
 
-      String qosXml = (qosData==null) ? "" : qosData.toXml(extraOffset, props);
+      String qosXml = (qosData==null) ? "" : qosData.serialize(extraOffset, props);
       if (qosXml.length() > 0) {
          out.write(offsetB2);
          out.write(Constants.toUtf8Bytes(qosXml));

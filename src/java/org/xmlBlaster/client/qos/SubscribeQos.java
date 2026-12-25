@@ -48,6 +48,7 @@ public final class SubscribeQos
     * and the SubscribeReturnQos will return the stripped clientProperty key "oid" and its value "100"
     */
    public static final String KEY_BOUNCE_CP = "_bounce:";
+   public static final String KEY_HAS_INITIAL_UPDATE_CP = "_hasInitialUpdate";
    
    /**
     * Constructor for default qos (quality of service).
@@ -86,6 +87,23 @@ public final class SubscribeQos
     */
    public void setSubscriptionId(String subId) {
       this.queryQosData.setSubscriptionId(subId);
+   }
+   
+   /**
+    * Default is false: in case one client connects to multiple failover xmlBlaster cluster nodes,
+    * the subId should remain the same, and does not include "/node/myClusterNodeId"
+    * <p>
+    * true: set in case multiple different clients with same sessionName.getRelativeName() exist
+    * <p>
+    * Another approach is to let the client control the subId with {@link #setSubscriptionId(String)}
+    * @param value
+    */
+   public void setSubIdGeneratedIncludeClusterNodeId(boolean value) {
+      this.queryQosData.setSubIdGeneratedIncludeClusterNodeId(value);
+   }
+
+   public boolean isSubIdGeneratedIncludeClusterNodeId() {
+      return this.queryQosData.isSubIdGeneratedIncludeClusterNodeId();
    }
 
    /**
@@ -227,20 +245,34 @@ public final class SubscribeQos
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
    public String toString() {
-      return this.queryQosData.toXml();
+      return this.queryQosData.serialize();
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid JSON string.
+    * TODO: Properties might need to be added like in toXml
+    * @return An JSON string
     */
-   public String toXml() {
-      return this.queryQosData.toXml();
+   public String toJson() {
+      return this.queryQosData.toJson();
    }
+   
+   /**
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
+    */
+   public String serialize() {
+      return this.queryQosData.serialize();
+   }
+   
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
+   }   
    
    /**
     * Returns a deep clone, you can change savely all basic or immutable types
@@ -262,7 +294,7 @@ public final class SubscribeQos
          qos.setWantContent(false);
          qos.addAccessFilter(new AccessFilterQos(glob, "ContentLenFilter", "1.0", new Query(glob, "800")));
          qos.addAccessFilter(new AccessFilterQos(glob, "ContentLenFilter", "3.2", new Query(glob, "a<10")));
-         System.out.println(qos.toXml());
+         System.out.println(qos.serialize());
       }
       catch (Throwable e) {
          System.out.println("Test failed: " + e.toString());

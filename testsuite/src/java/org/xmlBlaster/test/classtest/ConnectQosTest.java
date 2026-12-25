@@ -7,7 +7,10 @@ import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.qos.SessionQos;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.ConnectQosJsonFactory;
+import org.xmlBlaster.util.qos.ConnectQosSaxFactory;
 import org.xmlBlaster.client.qos.ConnectQos;
+import org.xmlBlaster.test.classtest.qos.ConnectQosFactoryTest;
 import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.def.Constants;
 
@@ -37,12 +40,22 @@ public class ConnectQosTest extends TestCase {
    public ConnectQosTest(String name) {
       super(name);
    }
+   
+   public ConnectQosTest(Global glob, String name) {
+      super(name);
+      this.glob = glob;
+   }
 
-   protected void setUp() {
+   public void setUp() {
       this.glob = Global.instance();
 
    }
 
+   /**
+    * Test the parsing of connectQos to XML and JSON by print
+    * <p/>
+    * parse xml, dum JSON, parse JSON, dump XML, parse XML, dump JSON, parse JSON, test
+    */
    public void testParse() {
       System.out.println("***ConnectQosTest: testParse ...");
       
@@ -108,13 +121,24 @@ public class ConnectQosTest extends TestCase {
          "   <clientProperty name='intKey' type='int'>123</clientProperty>\n" +
          "   <clientProperty name='StringKey' type='String' encoding='" + Constants.ENCODING_BASE64 + "'>QmxhQmxhQmxh</clientProperty>\n" +
          "   <persistent>true</persistent>\n" +
+         "   <refreshSession/>" +
          "</qos>\n";
 
-         I_ConnectQosFactory factory = this.glob.getConnectQosFactory();
+         I_ConnectQosFactory factory = this.glob.getConnectQosFactory(xml);
          ConnectQosData qos = factory.readObject(xml); // parse
+         I_ConnectQosFactory jsonFactory = new ConnectQosJsonFactory(glob);
+         String json = jsonFactory.writeObject(qos, null, null); // dump to JSON
+         log.info(factory.writeObject(qos, "  ", null));
+         log.info(json);
+         qos = jsonFactory.readObject(json); // parse JSON
+
          assertEquals("", true, qos.getPersistentProp().getValue());
-         String newXml = qos.toXml();                  // dump
+         String newXml = factory.writeObject(qos, "", null); // dump
          qos = factory.readObject(newXml);             // parse again
+         
+         String newJson = jsonFactory.writeObject(qos, null, null);
+         qos = jsonFactory.readObject(newJson);
+         System.out.println("XML length: " + newXml.replaceAll("\\s+", "").length() + "\nJson length: " + json.replaceAll("\\s+", "").length());
 
          if (log.isLoggable(Level.FINE)) log.fine("ORIG=\n" + xml + "\n NEW=\n" + newXml);
 
@@ -183,7 +207,7 @@ public class ConnectQosTest extends TestCase {
             assertEquals("", "http:/www.mars.universe:8080/RPC2", addr.getRawAddress());
          }
 
-         assertEquals("Wrong number of clientProperties", 2, qos.getClientProperties().size());
+         assertEquals("Wrong number of clientProperties", 2, qos.getClientPropertyArr().length);
          {
             String prop = qos.getClientProperty("StringKey", (String)null);
             assertTrue("Missing client property", prop != null);
@@ -219,6 +243,7 @@ public class ConnectQosTest extends TestCase {
          //assertEquals("", "http:...", addr.getAddress().trim()); // from client queue property
          assertEquals("", false, qos.isPtpAllowed());
          assertEquals("", "joe", qos.getUserId());
+         assertEquals("", true, qos.getRefreshSession());
       }
       catch (XmlBlasterException e) {
          fail("testParse failed: " + e.toString());
@@ -245,17 +270,24 @@ public class ConnectQosTest extends TestCase {
          "  </queue>\n" +
          " </qos>\n";
 
-         I_ConnectQosFactory factory = this.glob.getConnectQosFactory();
-         ConnectQosData qos = factory.readObject(xml); // parse
-         String newXml = qos.toXml();                  // dump
-         qos = factory.readObject(newXml);             // parse again
+         I_ConnectQosFactory xmlFactory = glob.getConnectQosFactory(xml);
+         I_ConnectQosFactory jsonFactory = new ConnectQosJsonFactory(glob);
+
+         ConnectQosData qos = I_ConnectQosFactory.parse(glob, xml); // parse
+         String newXml = qos.serialize();                  // dump (serialize will produce xml, if the string comes from xml
+         qos = xmlFactory.readObject(newXml);             // parse again
+         String json = jsonFactory.writeObject(qos, null, null);
+         qos = I_ConnectQosFactory.parse(glob, json);
+         System.out.println("XML length: " + newXml.replaceAll("\\s+", "").length() + "\nJson length (untrimmed): " + json.length());
 
          if (log.isLoggable(Level.FINE)) log.fine("ORIG=\n" + xml + "\n NEW=\n" + newXml);
          
          ClientQueueProperty prop = qos.getClientQueueProperty();
          assertEquals("", "RAM", prop.getType());
          assertEquals("", "1.0", prop.getVersion());
-         System.out.println(qos.toXml());
+         System.out.println(qos.serialize());
+         System.out.println(jsonFactory.writeObject(qos, null, null));
+
       }
       catch (XmlBlasterException e) {
          fail("testParse2 failed: " + e.toString());
@@ -279,10 +311,13 @@ public class ConnectQosTest extends TestCase {
          "   </queue>\n" +
          "</qos>\n";
 
-         I_ConnectQosFactory factory = this.glob.getConnectQosFactory();
+         I_ConnectQosFactory factory = this.glob.getConnectQosFactory(xml);
+         I_ConnectQosFactory jsonFactory = new ConnectQosJsonFactory(glob);
          ConnectQosData qos = factory.readObject(xml); // parse
-         String newXml = qos.toXml();                  // dump
+         String newXml = qos.serialize();                  // dump
          qos = factory.readObject(newXml);             // parse again
+         String json = jsonFactory.writeObject(qos, null, null);
+         qos = jsonFactory.readObject(json);
 
          if (log.isLoggable(Level.FINE)) log.fine("ORIG=\n" + xml + "\n NEW=\n" + newXml);
 
@@ -342,7 +377,7 @@ public class ConnectQosTest extends TestCase {
          ConnectQos qos = new ConnectQos(g);
          qos.setUserId(g.getId());
          assertEquals("Wrong user id", loginName, qos.getSecurityQos().getUserId());
-         assertTrue("Wrong password, expected '" + passwd + "': " + qos.toXml(), qos.toXml().indexOf(passwd) > 0);
+         assertTrue("Wrong password, expected '" + passwd + "': " + qos.serialize(), qos.serialize().indexOf(passwd) > 0);
          //System.out.println("ConnectQos=" + qos.toXml(""));
       }
       catch (XmlBlasterException e) {
@@ -351,6 +386,18 @@ public class ConnectQosTest extends TestCase {
 
       System.out.println("***ConnectQosTest: testCredential [SUCCESS]");
    }
+
+   public static Test suite() {
+      TestSuite suite = new TestSuite();
+      Global glob = Global.instance();
+         suite.addTest(new ConnectQosTest(glob, "testParse"));
+         suite.addTest(new ConnectQosTest(glob, "testParse2"));
+         suite.addTest(new ConnectQosTest(glob, "testParse3"));
+         suite.addTest(new ConnectQosTest(glob, "testClientConnectQos"));
+         suite.addTest(new ConnectQosTest(glob, "testCredential"));
+      return suite;
+   }
+
    /**
     * <pre>
     *  java org.xmlBlaster.test.classtest.ConnectQosTest

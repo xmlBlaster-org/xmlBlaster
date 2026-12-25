@@ -6,6 +6,7 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.client.qos;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.def.Constants;
@@ -20,8 +21,8 @@ import org.xmlBlaster.util.def.MethodName;
 /**
  * This class encapsulates the qos of a publish() message.
  * <p />
- * So you don't need to type the 'ugly' XML ASCII string by yourself.
- * After construction access the ASCII-XML string with the toXml() method.
+ * So you don't need to type the 'ugly' XML/JSON ASCII string by yourself.
+ * After construction access the ASCII-XML/JSON string with the serialize() method.
  * <br />
  * A typical <b>publish</b> qos in Publish/Subcribe mode could look like this:<br />
  * <pre>
@@ -56,7 +57,7 @@ public final class PublishQos
 
    public PublishQos(Global glob, String serialData) {
       this.glob = (glob==null) ? Global.instance() : glob;
-      this.msgQosData = new MsgQosData(this.glob, this.glob.getMsgQosFactory(), serialData, MethodName.PUBLISH); 
+      this.msgQosData = new MsgQosData(this.glob, this.glob.getMsgQosFactory(serialData), serialData, MethodName.PUBLISH); 
       this.msgQosData.setMethod(MethodName.PUBLISH);
    }
    
@@ -66,7 +67,9 @@ public final class PublishQos
    }
 
    /**
-    * Default constructor for transient messages.
+    * Default constructor for transient messages. <br>
+    * <b>WARNING:</b> uses default qosFormat, should only be used for 
+    * publishing from Client to Server.
     */
    public PublishQos(Global glob) {
       this.glob = (glob==null) ? Global.instance() : glob;
@@ -79,6 +82,18 @@ public final class PublishQos
          this.msgQosData.getLifeTimeProp().setValue(lt, PropEntry.CREATED_BY_PROPFILE);
       }
       */
+   }
+
+   /**
+    * Default constructor for transient messages. <br>
+    * TODO: enforce usage of this in all serve to client connection Calls
+    * @param glob
+    * @param qosFormat Set the serial format to XML or JSON.
+    */
+   public PublishQos(Global glob, QosFormatEnum qosFormat) {
+      this.glob = (glob==null) ? Global.instance() : glob;
+      this.msgQosData = new MsgQosData(this.glob, qosFormat, MethodName.PUBLISH); 
+      this.msgQosData.setMethod(MethodName.PUBLISH);
    }
 
    /**
@@ -187,6 +202,48 @@ public final class PublishQos
     */
    public boolean isVolatile() {
       return this.msgQosData.isVolatile();
+   }
+
+   /**
+    * Throw this message away for a receiver which is not in ALIVE connection state.
+    * <p />
+    * A receiver's callback connection switches to POLLING when it becomes unreachable,
+    * and back to ALIVE when it recovers. The two existing lifecycle settings only cover
+    * the extremes:</p>
+    * <ul>
+    *   <li>lifeTime==0 and forceDestroy==true: the message is discarded as soon as it is
+    *       not <i>immediately</i> deliverable, for example because other messages are
+    *       already queued in front of it</li>
+    *   <li>lifeTime==0 and forceDestroy==false: the message is kept in memory until the
+    *       server restarts, even for a receiver which stays unreachable</li>
+    * </ul>
+    * <p />
+    * With dropOnPolling the message instead</p>
+    * <ol>
+    *   <li>is queued normally while the receiver stays ALIVE, so it survives other
+    *       messages already sitting in the callback queue</li>
+    *   <li>is discarded as soon as the receiver falls back to POLLING (or DEAD), even if
+    *       the message was already enqueued</li>
+    * </ol>
+    * <p />
+    * Useful for messages which become obsolete once a receiver is unreachable, but which
+    * should not be lost merely because the receiver was momentarily busy.
+    * <p />
+    * Defaults to false (normal queueing behavior).
+    *
+    * @see #setVolatile(boolean)
+    * @see #setForceDestroy(boolean)
+    * @see #setLifeTime(long)
+    */
+   public void setDropOnPolling(boolean dropOnPolling) {
+      this.msgQosData.setDropOnPolling(dropOnPolling);
+   }
+
+   /**
+    * @return true if the message is discarded for a receiver which is not ALIVE, defaults to false
+    */
+   public boolean isDropOnPolling() {
+      return this.msgQosData.isDropOnPolling();
    }
 
    /**
@@ -323,21 +380,26 @@ public final class PublishQos
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XMLJSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
    public String toString() {
-      return toXml();
+      return serialize();
    }
 
    /**
-    * Converts the data into a valid XML ASCII string.
-    * @return An XML ASCII string
+    * Converts the data into a valid XML/JSON ASCII string.
+    * @return An XML/JSON ASCII string
     */
-   public String toXml() {
-      return this.msgQosData.toXml();
+   public String serialize() {
+      return this.msgQosData.serialize();
    }
-
+   
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
+   }
+   
    /**
     *  For testing invoke: java org.xmlBlaster.client.PublishQos
     */
@@ -352,11 +414,11 @@ public final class PublishQos
          qos.setForceUpdate(true);
          qos.setReadonly(true);
          qos.setLifeTime(60000);
-         System.out.println(qos.toXml());
+         System.out.println(qos.serialize());
       }
       {
          PublishQos qos =new PublishQos(null);
-         System.out.println("Minimal '" + qos.toXml() + "'");
+         System.out.println("Minimal '" + qos.serialize() + "'");
       }
    }
 }

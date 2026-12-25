@@ -1,12 +1,14 @@
 package org.xmlBlaster.client.qos;
 
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.qos.StatusQosData;
 import org.xmlBlaster.util.qos.address.ServerRef;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.qos.ConnectQosData;
+import org.xmlBlaster.util.qos.I_ConnectQosFactory;
 import org.xmlBlaster.util.qos.SessionQos;
 import org.xmlBlaster.util.qos.storage.CbQueueProperty;
 import org.xmlBlaster.util.dispatch.ConnectionStateEnum;
@@ -71,7 +73,9 @@ public class ConnectReturnQos {
    }
 
    public ConnectReturnQos(Global glob, String xmlQos) throws XmlBlasterException {
-      this(glob, glob.getConnectQosFactory().readObject(xmlQos));
+      //this(glob, glob.getConnectQosFactory().readObject(xmlQos));
+      this(glob, I_ConnectQosFactory.parse(glob, xmlQos));
+      
    }
 
    /**
@@ -79,6 +83,10 @@ public class ConnectReturnQos {
     */
    public ConnectQosData getData() {
       return this.connectQosData;
+   }
+
+   public QosFormatEnum getConnectionQosFormat() {
+      return this.connectQosData == null ? null: this.connectQosData.getConnectionQosFormat();
    }
 
    public StatusQosData getStatusQosData() {
@@ -181,11 +189,16 @@ public class ConnectReturnQos {
       return this.connectQosData.getInstanceId();
    }
 
-   public final String toXml() {
-      return this.connectQosData.toXml();
+   public final String serialize() {
+      return this.connectQosData.serialize();
+   }
+
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
    }
    
-   public final String toXml(String extraOffset) {
-      return this.connectQosData.toXml(extraOffset);
+   public final String serialize(String extraOffset) {
+      return this.connectQosData.serialize(extraOffset);
    }
 }

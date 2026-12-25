@@ -9,6 +9,7 @@ import java.util.Properties;
 
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.qos.I_StatusQosFactory;
 import org.xmlBlaster.util.qos.StatusQosData;
 import org.xmlBlaster.util.Timestamp;
 import org.xmlBlaster.util.def.Constants;
@@ -39,8 +40,8 @@ public final class PublishReturnQos
    /**
     * Constructor which parses XML string.
     */
-   public PublishReturnQos(Global glob, String xmlQos) throws XmlBlasterException {
-      this.statusQosData = glob.getStatusQosFactory(MethodName.PUBLISH).readObject(xmlQos);
+   public PublishReturnQos(Global glob, String serialData) throws XmlBlasterException {
+      this.statusQosData = I_StatusQosFactory.parse(glob, serialData, MethodName.PUBLISH);;
       this.statusQosData.setMethod(MethodName.PUBLISH);
    }
 
@@ -115,22 +116,27 @@ public final class PublishReturnQos
    }
 
    /**
-    * @see #toXml(String)
+    * @see #serialize(String)
     */
-   public final String toXml() {
-      return toXml((String)null);
+   public final String serialize() {
+      return serialize((String)null);
    }
 
    /**
-    * Dump state of this object into a XML ASCII string.
-    * @param extraOffset indenting of tags for nice output
-    * @return The XML representation
+    * Dump state of this object into a XML/JSON ASCII string.
+    * @param extraOffset indenting of tags for nice output (no effect on JSON)
+    * @return The XML/JSON representation
     */
-   public final String toXml(String extraOffset) {
-      return this.statusQosData.toXml(extraOffset, (Properties)null);
+   public final String serialize(String extraOffset) {
+      return this.statusQosData.serialize(extraOffset, (Properties)null);
    }
-
+   
+   @Deprecated // Use serialize()
+   public String toXml() {
+     return serialize();
+   }
+   
    public final String toString() {
-      return toXml(null);
+      return serialize(null);
    }
 }

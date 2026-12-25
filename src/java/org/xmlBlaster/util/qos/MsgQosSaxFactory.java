@@ -13,6 +13,9 @@ import java.util.logging.Logger;
 import org.xml.sax.Attributes;
 import org.xmlBlaster.util.FileLocator;
 import org.xmlBlaster.util.Global;
+import org.xmlBlaster.util.Global.FactoryType;
+import org.xmlBlaster.util.JacksonUtils;
+import org.xmlBlaster.util.QosFormatEnum;
 import org.xmlBlaster.util.RcvTimestamp;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.Timestamp;
@@ -146,11 +149,17 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 
    }
 
+   @Override
+   public QosFormatEnum getQosFormat() {
+      return QosFormatEnum.XML;
+   }
+
    /**
     * Parses the given xml Qos and returns a MsgQosData holding the data. 
     * Parsing of update() and publish() QoS is supported here.
-    * @param the XML based ASCII string
+    * @param xmlQos the <b>XML</b> based ASCII string
     */
+   @Override
    public synchronized MsgQosData readObject(String xmlQos) throws XmlBlasterException {
       if (xmlQos == null) {
          xmlQos = "<qos/>";
@@ -254,7 +263,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
                else if( attrs.getQName(i).equalsIgnoreCase("forceQueuing") ) {
                   String tmp = attrs.getValue(i).trim();
                   if (tmp.length() > 0) {
-                     this.destination.forceQueuing(new Boolean(tmp).booleanValue());
+                     this.destination.forceQueuing(Boolean.valueOf(tmp).booleanValue());
                   }
                }
             }
@@ -311,7 +320,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 
             tmp = attrs.getValue("forceDestroy");
             if (tmp != null) {
-               msgQosData.setForceDestroy(new Boolean(tmp.trim()).booleanValue());
+               msgQosData.setForceDestroy(Boolean.valueOf(tmp.trim()).booleanValue());
             }
             
             tmp = attrs.getValue("remainingLife");
@@ -331,7 +340,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
          
          String tmp = attrs.getValue("readonly");
          if (tmp != null) {
-            tmpProp.setReadonly(new Boolean(tmp.trim()).booleanValue());
+            tmpProp.setReadonly(Boolean.valueOf(tmp.trim()).booleanValue());
          }
          
          tmp = attrs.getValue("destroyDelay");
@@ -341,7 +350,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
          
          tmp = attrs.getValue("createDomEntry");
          if (tmp != null) {
-            tmpProp.setCreateDomEntry(new Boolean(tmp.trim()).booleanValue());
+            tmpProp.setCreateDomEntry(Boolean.valueOf(tmp.trim()).booleanValue());
          }
          
          msgQosData.setTopicProperty(tmpProp);
@@ -480,7 +489,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
             String tmpDirty = attrs.getValue("dirtyRead");
             boolean dirtyRead = RouteInfo.DEFAULT_dirtyRead;
             if (tmpDirty != null) {
-               try { dirtyRead = new Boolean(tmpDirty.trim()).booleanValue(); } catch(NumberFormatException e) { log.severe("Invalid dirtyRead =" + tmpDirty); };
+               try { dirtyRead = Boolean.valueOf(tmpDirty.trim()).booleanValue(); } catch(NumberFormatException e) { log.severe("Invalid dirtyRead =" + tmpDirty); };
             }
 
             routeInfo = new RouteInfo(nodeId, stratum, timestamp);
@@ -527,6 +536,13 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
             return;
 //       this.inAdministrative = true;
          msgQosData.setAdministrative(true);
+         return;
+      }
+
+      if (name.equalsIgnoreCase("dropOnPolling")) {
+         if (!inQos)
+            return;
+         msgQosData.setDropOnPolling(true);
          return;
       }
 
@@ -606,7 +622,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inSubscribable = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0) {
-            msgQosData.setSubscribable(new Boolean(tmp).booleanValue());
+            msgQosData.setSubscribable(Boolean.valueOf(tmp).booleanValue());
          }
          character.setLength(0);
          return;
@@ -685,7 +701,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inIsVolatile = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0) {
-            msgQosData.setVolatile(new Boolean(tmp).booleanValue());
+            msgQosData.setVolatile(Boolean.valueOf(tmp).booleanValue());
             if (msgQosData.isVolatile()) {
                log.warning("Found 'isVolatile=" + msgQosData.isVolatile() + "' which is deprecated, use lifeTime==0&&forceDestroy==false instead");
             }
@@ -698,8 +714,16 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inAdministrative = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            msgQosData.setAdministrative(new Boolean(tmp).booleanValue());
+            msgQosData.setAdministrative(Boolean.valueOf(tmp).booleanValue());
          // if (log.isLoggable(Level.FINE)) log.trace(ME, "Found administrative = " + msgQosData.isAdministrative());
+         character.setLength(0);
+         return;
+      }
+
+      if(name.equalsIgnoreCase("dropOnPolling")) {
+         String tmp = character.toString().trim();
+         if (tmp.length() > 0)
+            msgQosData.setDropOnPolling(Boolean.valueOf(tmp).booleanValue());
          character.setLength(0);
          return;
       }
@@ -708,7 +732,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inIsPersistent = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            msgQosData.setPersistent(new Boolean(tmp).booleanValue());
+            msgQosData.setPersistent(Boolean.valueOf(tmp).booleanValue());
          // if (log.isLoggable(Level.FINE)) log.trace(ME, "Found persistent = " + msgQosData.isPersistent());
          character.setLength(0);
          return;
@@ -718,7 +742,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inForceUpdate = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            msgQosData.setForceUpdate(new Boolean(tmp).booleanValue());
+            msgQosData.setForceUpdate(Boolean.valueOf(tmp).booleanValue());
          // if (log.isLoggable(Level.FINE)) log.trace(ME, "Found forceUpdate = " + msgQosData.getForceUpdate());
          character.setLength(0);
          return;
@@ -728,7 +752,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
 //       this.inReadonly = false;
          String tmp = character.toString().trim();
          if (tmp.length() > 0)
-            msgQosData.setReadonly(new Boolean(tmp).booleanValue());
+            msgQosData.setReadonly(Boolean.valueOf(tmp).booleanValue());
          // if (log.isLoggable(Level.FINE)) log.trace(ME, "Found readonly = " + msgQosData.readonly());
          character.setLength(0);
          return;
@@ -868,6 +892,13 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
             sb.append(offset).append(" <administrative>false</administrative>");
       }
 
+      if (msgQosData.getDropOnPollingProp().isModified()) {
+         if (msgQosData.isDropOnPolling())
+            sb.append(offset).append(" <dropOnPolling/>");
+         else
+            sb.append(offset).append(" <dropOnPolling>false</dropOnPolling>");
+      }
+
       if (msgQosData.getPersistentProp().isModified()) {
          if (msgQosData.isPersistent())
             sb.append(offset).append(" <persistent/>");
@@ -943,7 +974,7 @@ public class MsgQosSaxFactory extends org.xmlBlaster.util.XmlQoSBase implements 
          xml = FileLocator.readAsciiFile(fn);
          //xml = new String(FileLocator.readFile(fn), "windows-1252");
          MsgQosData data = f.readObject(xml);
-         String newXml = data.toXml("",null);
+         String newXml = data.serialize("",null);
          System.out.println("CP1252=" + data.getClientProperty("CP1252"));
          System.out.println("CP1252-BASE64=" + data.getClientProperty("CP1252-BASE64"));
          System.out.println(newXml);

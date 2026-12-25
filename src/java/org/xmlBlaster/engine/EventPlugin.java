@@ -17,7 +17,7 @@ import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
-import javax.mail.internet.InternetAddress;
+import jakarta.mail.internet.InternetAddress;
 import javax.management.NotificationBroadcasterSupport;
 
 import org.xmlBlaster.authentication.ClientEvent;
@@ -1921,7 +1921,7 @@ this.smtpDestinationHelper.getSubjectTemplate(), summary, description,
     */
    public Integer getPriority() {
       // Support multiple plugins
-      return new Integer(this.instanceCounter+120);
+      return Integer.valueOf(this.instanceCounter+120);
    }
 
    /* (non-Javadoc)
