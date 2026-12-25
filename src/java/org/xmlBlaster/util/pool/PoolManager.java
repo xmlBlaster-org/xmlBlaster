@@ -121,8 +121,8 @@ public final class PoolManager
    public final static String USE_OBJECT_REF = "o";
    /** Use this constant with the reserve() method, the PoolManager generates a random, unique in universe session ID */
    public final static String GENERATE_RANDOM = "r";
-   /** Triggers transitions */
-   private Timeout transitionTimer;
+   /** Triggers transitions, volatile for the double checked locking in getTransistionTimer() */
+   private volatile Timeout transitionTimer;
 
 
    private final Object meetingPoint = new Object();
@@ -605,6 +605,14 @@ public final class PoolManager
             rw.destroy();
          }
          idle.removeAllElements();
+      }
+      // Stop the timer thread last: rw.destroy() above still needs it to remove its timeout listeners.
+      // A later reserve() lazily creates a new timer again.
+      synchronized (this) {
+         if (this.transitionTimer != null) {
+            this.transitionTimer.shutdown();
+            this.transitionTimer = null;
+         }
       }
    }
 }
