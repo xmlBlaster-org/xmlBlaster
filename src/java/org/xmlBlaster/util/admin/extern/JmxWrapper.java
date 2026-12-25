@@ -13,7 +13,6 @@ import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.context.ContextNode;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.property.Property;
-import org.xmlBlaster.util.XmlBlasterSecurityManager;
 
 import com.sun.jdmk.comm.AuthInfo;
 import com.sun.jdmk.comm.HtmlAdaptorServer;
@@ -86,7 +85,6 @@ import java.util.Iterator;
  *                         Default is the dns name of the running host.
  * </pre>
  * @see http://java.sun.com/developer/technicalArticles/J2SE/jmx.html
- * @see org.xmlBlaster.util.XmlBlasterSecurityManager
  * @see <a href="http://www.xmlBlaster.org/xmlBlaster/doc/requirements/admin.jmx.html">The admin.jmx requirement</a>
  */
 public class JmxWrapper
@@ -110,7 +108,6 @@ public class JmxWrapper
    /** XmlBlaster RMI registry listen port is 1099, to access for bootstrapping */
    public static final int DEFAULT_REGISTRY_PORT = 1099;
    private static JmxWrapper theJmxWrapper;
-   private boolean createSecurityManager = true;
 
    /**
     * Singleton to avoid that different Global instances create more than one JmxWrapper.
@@ -154,8 +151,6 @@ public class JmxWrapper
         java org.xmlBlaster.Main -xmlBlaster/jmx/rmi true -xmlBlaster/jmx/rmi/user joe -xmlBlaster/jmx/rmi/password xyz
         jconsole service:jmx:rmi:///jndi/rmi://127.0.0.2:1099/jmxrmi
  	*/
-      // Embedded jboss seems to has its own and if this is initialized first our XmlBlasterSecurityManager.createSecurityManager(glob); call fails because of xmlBlaster.policy problems
-      this.createSecurityManager = glob.getProperty().get("xmlBlaster/jmx/createSecurityManager", this.createSecurityManager);
 
 		boolean supportJmx = glob.getProperty().get("xmlBlaster/jmx/support", true);
 		if (!supportJmx) { // Embedded jboss can't handle it if we initialize JMS ourself
@@ -533,9 +528,6 @@ public class JmxWrapper
     * @param registryHost xmlBlaster/jmx/rmiregistry/hostname=loclhost
     */
    private synchronized void startRmiRegistry(String registryHost, int registryPort) throws XmlBlasterException {
-
-      if (this.createSecurityManager)
-	      XmlBlasterSecurityManager.createSecurityManager(glob);
 
       try {
          if (registryPort > 0) {

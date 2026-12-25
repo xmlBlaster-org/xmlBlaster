@@ -108,8 +108,6 @@ public class XmlBlasterService implements XmlBlasterServiceMBean {
       globalUtil = new GlobalUtil();
       glob = globalUtil.newGlobal(propFile,args );
 
-      globalUtil.setupSecurityManager(glob);
-
 
       log.info("Starting XmlBlasterService");
 

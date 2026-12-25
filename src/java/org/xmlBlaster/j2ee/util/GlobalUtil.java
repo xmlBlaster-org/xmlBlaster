@@ -22,7 +22,6 @@ import java.util.Properties;
 import java.io.InputStream;
 import java.io.IOException;
 import java.net.URL;
-import java.rmi.RMISecurityManager;
 
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
@@ -202,24 +201,4 @@ public class GlobalUtil implements java.io.Serializable {
       
    }
 
-   /**
-    * Check and possibly setup a security manager if an RMI driver is loaded.
-    */
-   public void setupSecurityManager(Global glob) throws SecurityException{
-      // This is really only interesting if we are loading an RMIDriver
-      if (glob.getProperty().get("ProtocolPlugin[RMI][1.0]",(String)null) == null) {
-         return;// We only care about this if the RMI driver should be loaded
-         
-      } // end of if ()
-      
-      
-      if (System.getSecurityManager() == null) {
-         String exist = System.getProperty("java.security.policy");
-         if (exist == null) {
-            throw new SecurityException("You must specify a -Djava.security.policy when starting the server to be able to use the RMI driver");
-         }else {
-            System.setSecurityManager(new RMISecurityManager());
-         } // end of else
-      }
-   }
 }// GlobalUtil
