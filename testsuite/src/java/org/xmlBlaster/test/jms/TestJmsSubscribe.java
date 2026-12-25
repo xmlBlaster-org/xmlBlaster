@@ -53,6 +53,8 @@ public class TestJmsSubscribe extends TestCase implements MessageListener {
    
    private String[] args;
    private NamingService namingService;
+   private String oldInitialContextFactory;
+   private String oldUrlPkgPrefixes;
 
    class PublisherThread extends Thread {
          
@@ -85,18 +87,41 @@ public class TestJmsSubscribe extends TestCase implements MessageListener {
    
    public TestJmsSubscribe(String name) {
       super(name);
+   }
+
+   /** Starts the in-memory JNDI naming service, needed by each test */
+   private void startNamingService() {
+      this.oldInitialContextFactory = System.getProperty(javax.naming.Context.INITIAL_CONTEXT_FACTORY);
+      this.oldUrlPkgPrefixes = System.getProperty(javax.naming.Context.URL_PKG_PREFIXES);
       try {
          this.namingService = new NamingService();
-         this.namingService.start(); 
+         this.namingService.start();
       }
       catch (Exception ex) {
          ex.printStackTrace();
-         assertTrue("exception in constructor when starting naming service", false);
+         assertTrue("exception in setUp when starting naming service", false);
       }
    }
 
-   public void finalize() {
-      this.namingService.stop(); 
+   /**
+    * Stops the naming service, call it after unbinding.
+    * NamingService.stop() sets unset JNDI system properties to "" which breaks a following start(),
+    * so we restore them exactly as they were before startNamingService().
+    */
+   private void stopNamingService() {
+      if (this.namingService != null) {
+         this.namingService.stop();
+         this.namingService = null;
+      }
+      restoreSystemProperty(javax.naming.Context.INITIAL_CONTEXT_FACTORY, this.oldInitialContextFactory);
+      restoreSystemProperty(javax.naming.Context.URL_PKG_PREFIXES, this.oldUrlPkgPrefixes);
+   }
+
+   private static void restoreSystemProperty(String key, String value) {
+      if (value == null)
+         System.clearProperty(key);
+      else
+         System.setProperty(key, value);
    }
 
    public void prepare(String[] args) {
@@ -124,6 +149,7 @@ public class TestJmsSubscribe extends TestCase implements MessageListener {
 
    protected void setUp() {
       this.glob = Global.instance();
+      startNamingService();
 
       try {
          adminJmsStart();
@@ -168,6 +194,9 @@ public class TestJmsSubscribe extends TestCase implements MessageListener {
       catch (NamingException ex) {
          ex.printStackTrace();
          assertTrue("exception when unbinding", false);
+      }
+      finally {
+         stopNamingService();
       }
    }
    

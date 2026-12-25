@@ -41,6 +41,8 @@ public class TestJmsAdmin extends XMLTestCase {
    
    private String[] args;
    private NamingService namingService;
+   private String oldInitialContextFactory;
+   private String oldUrlPkgPrefixes;
    private Hashtable env;
    private ConnectQos qos;
    
@@ -48,14 +50,6 @@ public class TestJmsAdmin extends XMLTestCase {
    public TestJmsAdmin(String name) throws Exception {
       super(name);
       XMLUnit.setIgnoreWhitespace(true);
-      try {
-         this.namingService = new NamingService();
-         this.namingService.start(); 
-      }
-      catch (Exception ex) {
-         ex.printStackTrace();
-         assertTrue("exception in constructor when starting naming service", false);
-      }
 
       this.qos = new ConnectQos(this.glob);
       this.qos.addClientProperty("one", "1");
@@ -66,8 +60,39 @@ public class TestJmsAdmin extends XMLTestCase {
    
    }
 
-   public void finalize() {
-      this.namingService.stop(); 
+   /** Starts the in-memory JNDI naming service, needed by each test */
+   private void startNamingService() {
+      this.oldInitialContextFactory = System.getProperty(javax.naming.Context.INITIAL_CONTEXT_FACTORY);
+      this.oldUrlPkgPrefixes = System.getProperty(javax.naming.Context.URL_PKG_PREFIXES);
+      try {
+         this.namingService = new NamingService();
+         this.namingService.start();
+      }
+      catch (Exception ex) {
+         ex.printStackTrace();
+         assertTrue("exception in setUp when starting naming service", false);
+      }
+   }
+
+   /**
+    * Stops the naming service, call it after unbinding.
+    * NamingService.stop() sets unset JNDI system properties to "" which breaks a following start(),
+    * so we restore them exactly as they were before startNamingService().
+    */
+   private void stopNamingService() {
+      if (this.namingService != null) {
+         this.namingService.stop();
+         this.namingService = null;
+      }
+      restoreSystemProperty(javax.naming.Context.INITIAL_CONTEXT_FACTORY, this.oldInitialContextFactory);
+      restoreSystemProperty(javax.naming.Context.URL_PKG_PREFIXES, this.oldUrlPkgPrefixes);
+   }
+
+   private static void restoreSystemProperty(String key, String value) {
+      if (value == null)
+         System.clearProperty(key);
+      else
+         System.setProperty(key, value);
    }
 
    public void prepare(String[] args) {
@@ -77,6 +102,7 @@ public class TestJmsAdmin extends XMLTestCase {
 
    protected void setUp() {
       this.glob = Global.instance();
+      startNamingService();
 
       adminJmsStart();
    }
@@ -90,6 +116,9 @@ public class TestJmsAdmin extends XMLTestCase {
       catch (NamingException ex) {
          ex.printStackTrace();
          assertTrue("exception when unbinding", false);
+      }
+      finally {
+         stopNamingService();
       }
    }
    
