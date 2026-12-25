@@ -4,6 +4,17 @@ The "r99999" numbers are Subversion revision numbers.
 Changes for current git (previous svn)
 ======================================
 
+  o 2026-12-25: marcel
+    branch JAVA17_STREAMLINE is merged to master
+    use branch 'master' for JDK >= 21
+    use remotes/origin/JAVA_1.8 for JDK 1.8
+
+    Contains jsonBlaster from Clemens Mayer (dragit)
+    QoS can now be sent/received as JSON instead of XML, you can enable it on client side
+    Example
+      java javaclients.HelloWorldPublish -qosFormat json
+      Or generally xmlBlaster.properties qosFormat=json
+
   o 2026-10-31: marcel
    Fixed forwarding ClusterNode reachedAliveSync()
 
