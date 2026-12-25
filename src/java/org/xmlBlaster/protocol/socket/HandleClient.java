@@ -28,6 +28,7 @@ import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.def.MethodName;
 import org.xmlBlaster.util.dispatch.ConnectionStateEnum;
+import org.xmlBlaster.util.property.PropString;
 import org.xmlBlaster.util.protocol.socket.SocketExecutor;
 import org.xmlBlaster.util.protocol.socket.SocketUrl;
 import org.xmlBlaster.util.qos.DisconnectQosData;
@@ -446,7 +447,13 @@ public class HandleClient extends SocketExecutor implements Runnable
                      log.warning(toString() + ": Lost TCP connection: " + e.toString());
                }
                else {
-                  log.warning(toString() + ": Error parsing TCP data from '" + remoteSocketStr + "', check if client and server have identical compression or SSL settings: " + e.toString());
+                  PropString propString = this.addressServer.getEnv("compress/type", "");
+                  String detail = " ";
+                  if (propString.getValueString() != null && propString.getValueString().equals("zlib:stream")) {
+                     // -compress/type zlib:stream (for dispatch/connection/plugin/socket/compress/type)
+                     detail = "(we expect compress/type=zlib:stream) ";
+                  }
+                  log.warning(toString() + ": Error parsing TCP data from '" + remoteSocketStr + "', check if client and server have identical compression " + detail + "and probably SSL settings: " + e.toString());
                }
                if (e instanceof OutOfMemoryError || e instanceof IllegalArgumentException) {
                   e.printStackTrace();
