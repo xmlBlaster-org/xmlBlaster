@@ -4,6 +4,7 @@ Project:   xmlBlaster.org
 Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
+import java.lang.ref.ReferenceQueue;
 import java.lang.ref.WeakReference;
 
 /**
@@ -16,11 +17,33 @@ final class Container {
    private Object userData;
    final long creation;
    
+   /**
+    * Weak reference on the callback which remembers its timeout key.
+    * Once the callback is garbage collected it is put into the queue
+    * so that the timer can remove the stale map entry.
+    */
+   static final class KeyedWeakReference extends WeakReference<I_Timeout> {
+      final Timestamp key;
+      KeyedWeakReference(I_Timeout callback, Timestamp key, ReferenceQueue<I_Timeout> queue) {
+         super(callback, queue);
+         this.key = key;
+      }
+   }
+
    /** @param callback The handle to callback a client (is checked already to be not null) */
    Container(boolean useWeakReference, I_Timeout callback, Object userData) {
+      this(useWeakReference, callback, userData, null, null);
+   }
+
+   /**
+    * @param callback The handle to callback a client (is checked already to be not null)
+    * @param key The timeout key of this container, only used together with queue
+    * @param queue If not null and useWeakReference: the garbage collected callback is reported to this queue
+    */
+   Container(boolean useWeakReference, I_Timeout callback, Object userData, Timestamp key, ReferenceQueue<I_Timeout> queue) {
       this.useWeakReference = useWeakReference;
       if (this.useWeakReference) {
-         this.callback = new WeakReference(callback);
+         this.callback = (queue != null) ? new KeyedWeakReference(callback, key, queue) : new WeakReference(callback);
          if (userData != null) 
             this.userData = new WeakReference(userData);
       }
@@ -53,6 +76,11 @@ final class Container {
       else {
          return this.userData;
       }
+   }
+
+   /** @return true if the given reference is the weak callback reference of this container */
+   boolean holds(Object reference) {
+      return this.callback == reference;
    }
 
    void reset() {

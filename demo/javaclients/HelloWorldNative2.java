@@ -134,9 +134,6 @@ public class HelloWorldNative2 implements I_Plugin
       log.info("shutdown()\n");
    }
 
-   public void finalize() {
-      log.info("Garbage collected");
-   }
 
    /** To start as a plugin */
    public HelloWorldNative2() {}

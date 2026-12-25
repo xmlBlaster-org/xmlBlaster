@@ -6,6 +6,8 @@
  ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
 
+import java.lang.ref.Reference;
+import java.lang.ref.ReferenceQueue;
 import java.util.TreeMap;
 import java.util.NoSuchElementException;
 import org.xmlBlaster.util.def.ErrorCode;
@@ -97,6 +99,9 @@ public class Timeout extends Thread implements I_TimeoutManager {
    /** To avoid sync */
    private boolean mapHasNewEntry;
 
+   /** Garbage collected weak callbacks are reported here, to remove their stale map entries */
+   private final ReferenceQueue<I_Timeout> collectedCallbacks = new ReferenceQueue<I_Timeout>();
+
    /**
     * Create a timer thread with a strong reference on the callback objects.
     */
@@ -178,6 +183,7 @@ public class Timeout extends Thread implements I_TimeoutManager {
          long delay = 100000; // sleep veeery long
          container = null;
          synchronized (map) {
+            purgeCollectedCallbacks();
             try {
                Timestamp nextWakeup = map.firstKey(); // throws exception if empty
                long next = nextWakeup.getMillis();
@@ -262,6 +268,7 @@ public class Timeout extends Thread implements I_TimeoutManager {
       int nanoCounter = 0;
       long timeMillis = System.currentTimeMillis();
       synchronized (map) {
+         purgeCollectedCallbacks();
          while (true) {
             long endNanos = (timeMillis + delay) * Timestamp.MILLION
                   + nanoCounter;
@@ -269,7 +276,7 @@ public class Timeout extends Thread implements I_TimeoutManager {
             Object obj = map.get(key);
             if (obj == null) {
                map.put(key, new Container(this.useWeakReference, listener,
-                     userData));
+                     userData, key, this.useWeakReference ? this.collectedCallbacks : null));
                break;
             } else {
                nanoCounter++; // We loop to avoid two similar keys, this should
@@ -283,6 +290,22 @@ public class Timeout extends Thread implements I_TimeoutManager {
          notify();
       }
       return key;
+   }
+
+   /**
+    * Removes the map entries of weak callbacks which are garbage collected.
+    * The caller must hold the lock on map.
+    */
+   private void purgeCollectedCallbacks() {
+      Reference<? extends I_Timeout> ref;
+      while ((ref = this.collectedCallbacks.poll()) != null) {
+         Timestamp key = ((Container.KeyedWeakReference)ref).key;
+         Container container = map.get(key);
+         if (container != null && container.holds(ref)) {
+            map.remove(key);
+            container.reset();
+         }
+      }
    }
 
    /**

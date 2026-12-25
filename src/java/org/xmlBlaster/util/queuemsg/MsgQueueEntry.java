@@ -110,15 +110,6 @@ public abstract class MsgQueueEntry implements I_QueueEntry, Cloneable
    }
 
 
-   public void finalize() {
-      try {
-         super.finalize();
-         if (log != null && log.isLoggable(Level.FINE)) log.fine("finalize - garbage collect");
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-   }
 
    /**
     * Enforced by I_QueueEntry

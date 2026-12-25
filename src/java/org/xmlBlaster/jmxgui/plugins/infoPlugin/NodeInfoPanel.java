@@ -71,9 +71,6 @@ public class NodeInfoPanel extends JmxPlugin implements TableModelListener {
     this.serverName = server;
   }
 
-  public void finalize() {
-//    connectorClient.logout();
-  }
 
   public void update() {
     model2.loadData();

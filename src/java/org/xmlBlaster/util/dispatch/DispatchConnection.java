@@ -182,20 +182,6 @@ abstract public class DispatchConnection implements I_Timeout
       return false;
    }
 
-   public void finalize()
-   {
-      if (this.timerKey != null) {
-         this.glob.getPingTimer().removeTimeoutListener(this.timerKey);
-         this.timerKey = null;
-      }
-      try {
-         super.finalize();
-         //if (log.isLoggable(Level.FINE)) log.fine(ME+": finalize - garbage collected");
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-   }
 
    public final AddressBase getAddress() {
       return this.address;

@@ -214,21 +214,6 @@ public final class ServerDispatchManager implements I_DispatchManager
       }
    }
 
-   public void finalize() {
-      try {
-         removeBurstModeTimer();
-         //if (log.isLoggable(Level.FINE)) log.fine(ME+": finalize - garbage collected");
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-      try {
-         super.finalize();
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-   }
 
    public I_Queue getQueue() {
       return this.msgQueue;
