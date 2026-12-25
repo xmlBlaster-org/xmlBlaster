@@ -476,13 +476,6 @@ public final class PoolManager
    }
 
    /**
-   * Cleanup.
-   */
-   protected void finalize() throws Throwable {
-      destroy();
-   }
-
-   /**
    * Dump the current state of this pool.
    */
    public String getState() {
