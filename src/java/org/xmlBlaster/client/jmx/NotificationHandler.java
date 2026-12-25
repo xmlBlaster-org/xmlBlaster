@@ -39,6 +39,8 @@ public class NotificationHandler implements I_Callback {
    private String beanSource = "";
    private AsyncMBeanServer server;
    private ObjectName objectName;
+   /** Our subscription to the notifications, null if not subscribed */
+   private String subscriptionId;
 
    public NotificationHandler(String strObjectName, String className, JmxPlugin panel, AsyncMBeanServer server) {
       this.server = server;
@@ -78,7 +80,7 @@ public class NotificationHandler implements I_Callback {
 //         ConnectReturnQos rQos = returnCon.connect(qos, null);
 //      }
 //      returnCon.subscribe(subKey, sQos, this);
-         returnCon.subscribe(subKey, sQos, this);
+         this.subscriptionId = returnCon.subscribe(subKey, sQos, this).getSubscriptionId();
          NotificationFilter filter = new UserFilter();
 
          server.addNotificationListener(objectName, className, filter);
@@ -88,8 +90,27 @@ public class NotificationHandler implements I_Callback {
          ex.printStackTrace();
       }
    }
+   /**
+    * Removes the server side notification listener and unsubscribes,
+    * after this call the update() is not called anymore and this instance and its panel can be garbage collected.
+    */
    public void unregister() {
-      server.removeNotificationListener(this.objectName);
+      try {
+         server.removeNotificationListener(this.objectName);
+      }
+      catch (Exception ex) {
+         log.warning("Removing the notification listener for '" + this.objectName + "' failed: " + ex.toString());
+      }
+      String id = this.subscriptionId;
+      this.subscriptionId = null;
+      if (id != null && returnCon != null) {
+         try {
+            returnCon.unSubscribe(new UnSubscribeKey(this.glob, id), new UnSubscribeQos(this.glob));
+         }
+         catch (Exception ex) {
+            log.warning("Unsubscribing '" + id + "' failed: " + ex.toString());
+         }
+      }
    }
    public String update(String cbSessionId, UpdateKey updateKey, byte [] content, UpdateQos updateQos)
    {

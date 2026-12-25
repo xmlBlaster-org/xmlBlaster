@@ -44,6 +44,7 @@ public class MyExpansionListener implements TreeSelectionListener {
   public void valueChanged(TreeSelectionEvent event) {
 
     if (myPanel!=null)  {
+      myPanel.dispose();
       parentFrame.removePanel();
     }
 

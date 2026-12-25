@@ -15,7 +15,6 @@ import org.xmlBlaster.util.Global;
 import java.rmi.*;
 
 public class LogPlugin extends JmxPlugin {
-  private ConnectorClient cc = null;
   private String MBean = "xmlBlaster:name=log";
   private GridBagLayout gridBagLayout1 = new GridBagLayout();
   private JButton jButton1;
@@ -88,9 +87,14 @@ public class LogPlugin extends JmxPlugin {
     }
   }
 
-  public void finalize() {
-    cc.logout();
-    nh.unregister();
+  /**
+   * Unsubscribes the notifications of this panel, else the panel stays reachable forever.
+   */
+  public void dispose() {
+    if (nh != null) {
+      nh.unregister();
+      nh = null;
+    }
   }
 
   public void setGlobal(Global glob) {

@@ -45,6 +45,12 @@ public class XmlBlasterConnector implements XmlBlasterConnectorMBean,
 
    private I_XmlBlasterAccess xmlBlasterAccess;
 
+   /**
+    * The one listener for all MBean notifications: The MBeanServer removes a listener
+    * only by identity, so removeNotification() must pass the same instance as addNotification()
+    */
+   private NotifListener notifListener;
+
    private MBeanServer server = null;
 
    private SerializeHelper serHelp;
@@ -246,11 +252,17 @@ public class XmlBlasterConnector implements XmlBlasterConnectorMBean,
       return "";
    }
 
+   private synchronized NotifListener getNotifListener() {
+      if (this.notifListener == null)
+         this.notifListener = new NotifListener(this, this.xmlBlasterAccess, glob);
+      return this.notifListener;
+   }
+
    private void removeNotification(MethodInvocation mi) {
       Object[] params = mi.getParams();
       try {
          server.removeNotificationListener((ObjectName) params[0],
-               new NotifListener(this, this.xmlBlasterAccess, glob));
+               getNotifListener());
       } catch (Exception ex) {
          log.severe("Error when disabling serversided Notification for MBean "
                + ex);
@@ -269,7 +281,7 @@ public class XmlBlasterConnector implements XmlBlasterConnectorMBean,
 
       try {
          server.addNotificationListener((ObjectName) params[0],
-               new NotifListener(this, this.xmlBlasterAccess, glob),
+               getNotifListener(),
                (javax.management.NotificationFilter) params[2], null);
       } catch (InstanceNotFoundException ex) {
          log.severe("Error when enabling serversided Notification for MBean "

@@ -106,6 +106,13 @@ public abstract class JmxPlugin extends javax.swing.JPanel{
 
   public abstract void setGlobal(Global glob);
 
+  /**
+   * Called when the panel is removed from the GUI, release its subscriptions here.
+   * The ConnectorClient is not closed, its MBean server connection is shared by all panels.
+   */
+  public void dispose() {
+  }
+
   public abstract void update();
 
 
