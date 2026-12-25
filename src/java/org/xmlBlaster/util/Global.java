@@ -801,14 +801,6 @@ public class Global implements Cloneable
       return this.errorText;
    }
 
-   /*
-    * @return 1 Show usage, 0 OK
-   public int init(java.applet.Applet applet) {
-      property.setApplet(applet);
-      return property.wantsHelp() ? 1 : 0;
-   }
-    */
-
    /**
     * The unique name of this instance.
     * @return Can be null during startup

@@ -25,7 +25,6 @@ import org.xmlBlaster.util.qos.address.Address;
 import org.xmlBlaster.util.xbformat.I_ProgressListener;
 import org.xmlBlaster.protocol.xmlrpc.XmlRpcUrl;
 
-import java.applet.Applet;
 
 import org.apache.xmlrpc.XmlRpcException;
 import org.apache.xmlrpc.client.XmlRpcClient;
@@ -76,13 +75,6 @@ public class XmlRpcConnection implements I_XmlBlasterConnection
    public XmlRpcConnection(Global glob) throws XmlBlasterException {
       init(glob, null);
    }
-
-   /**
-    * Connect to xmlBlaster using XMLRPC.
-    */
-   public XmlRpcConnection(Global glob, Applet ap) throws XmlBlasterException {
-      init(glob, null);
-    }
 
    /** Enforced by I_Plugin */
    public String getType() {

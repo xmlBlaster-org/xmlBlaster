@@ -93,13 +93,6 @@ public class SocketConnection implements I_XmlBlasterConnection
    }
 
    /**
-    * Connect to xmlBlaster using plain socket messaging.
-    */
-   public SocketConnection(Global glob, java.applet.Applet ap) throws XmlBlasterException {
-      init(glob, null);
-   }
-
-   /**
     */
    public String getLoginName() {
       return this.loginName;

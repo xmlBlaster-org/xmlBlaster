@@ -1,6 +1,5 @@
 package org.xmlBlaster.util.property;
 
-//import java.applet.Applet;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -205,9 +204,6 @@ public class Property implements Cloneable {
 
    /** Was the option '--help' or '-help' or '-h' or '-?' specified? */
    private boolean wantsHelp = false;
-
-   /** Applet handle or null */
-   private Object /*Applet*/ applet = null;
 
    /** Map containing as key a property key and as value a
     *  Set of listeners (I_PropertyChangeListener) which wants to be notified on changes
@@ -461,24 +457,19 @@ public class Property implements Cloneable {
 
 
    /**
-   * Construct a property container from supplied property file (URL) and Applet.
-   * <p />
-   * NOTE: Applet HTML PARAM values may not contain variables ${...}, they are currently not replaced.
+   * Construct a property container from supplied property file (URL).
    *
-   * @param propertyFileUrl applet.getCodeBase()+"xy.properties" e.g. "http://myHost.com:80/xy.properties"
+   * @param propertyFileUrl e.g. "http://myHost.com:80/xy.properties"
    *
    * @param scanSystemProperties Scan System.getProperties() as well, you can
-   *        add variable to JVM like: java -DmyName=Joe ...<br />
-   *   NOTE: If you set this to true, you need a signed applet!
+   *        add variable to JVM like: java -DmyName=Joe ...
    *
-   * @param applet Not yet supported. How to access all applet parameters???
    * @param replaceVariables true: replace occurrences of ${key} with the value of key
    */
-   public Property(String propertyFileUrl, boolean scanSystemProperties, Object/*Applet*/ applet, boolean replaceVariables) throws XmlBlasterException {
-      System.out.println("Property for Applet: propertyFileUrl=" + propertyFileUrl + ", scanSystemProperties=" + scanSystemProperties + ", replaceVariables=" + replaceVariables);
+   public Property(String propertyFileUrl, boolean scanSystemProperties, boolean replaceVariables) throws XmlBlasterException {
+      System.out.println("Property from URL: propertyFileUrl=" + propertyFileUrl + ", scanSystemProperties=" + scanSystemProperties + ", replaceVariables=" + replaceVariables);
       this.scanSystemProperties = scanSystemProperties;
       this.replaceVariables = replaceVariables;
-      this.applet = applet;
 
       // Variant downloading it with a jar file using HTML ARCHIVE tag?
       //  java.net.URL      url;
@@ -619,33 +610,9 @@ public class Property implements Cloneable {
       return properties;
    }
    
-   public boolean supportsApplet() {
-      try {
-      return Class.forName("java.applet.Applet") != null;
-      } catch (ClassNotFoundException e) {
-         return false;
-      }
-   }
-
-   public void setApplet(Object/* java.applet.Applet*/ applet)
-   {
-     if (!supportsApplet()) {
-         return;
-     }
-      this.applet = applet;
-      java.applet.Applet ap = (java.applet.Applet)this.applet;
-      if (ap.getParameter("--help")!=null || ap.getParameter("-?")!=null || ap.getParameter("-h")!=null || ap.getParameter("-help")!=null)
-         wantsHelp = true;
-   }
-
    private String get_(String key)
    {
       if (key == null) return null;
-      if (applet != null) {
-        java.applet.Applet ap = (java.applet.Applet)this.applet;
-        String a = ap.getParameter(key);
-        if (a != null) return a;
-      }
       Object obj = properties.get(key);
       if (obj == null)
          return null;
@@ -657,8 +624,6 @@ public class Property implements Cloneable {
 
    private Map getMap_(String key)
    {
-      if (applet != null) {
-      }
       if (propMap == null)
          return null;
 
@@ -1813,14 +1778,14 @@ public static void main(String args[]) {
      if (urlVariant) {
        {
          System.out.println("*** Test 1");
-         Property props = new Property(null, true, (java.applet.Applet)null, true); // initialize
+         Property props = new Property(null, true, true); // initialize
          System.out.println("TestVariable=" + props.get("TestVariable", "ERROR"));
          System.out.println("java.home=" + props.get("java.home", "ERROR"));
        }
        {
          System.out.println("*** Test 2");
          String url = Args.getArg(args, "-url", "http://localhost/xy.properties");
-         Property props = new Property(url, true, (java.applet.Applet)null, true); // initialize
+         Property props = new Property(url, true, true); // initialize
          System.out.println("TestVariable=" + props.get("TestVariable", "ERROR"));
          System.out.println("java.home=" + props.get("java.home", "ERROR"));
        }
