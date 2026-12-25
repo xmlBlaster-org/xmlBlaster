@@ -178,7 +178,7 @@ public class HelloWorldGet
                   gq.addClientProperty(key, clientPropertyMap.get(key).toString());
                }
                //Example for a typed property:
-               //pq.getData().addClientProperty("ALONG", (new Long(12)));
+               //pq.getData().addClientProperty("ALONG", (Long.valueOf(12)));
             }
 
             log.info("GetKey=\n" + gk.toXml());

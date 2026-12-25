@@ -120,7 +120,7 @@ import java.util.logging.Level;
        if (clientProperty.getType() == null) { // then it is a string
           return symbol(Sql92Symbols.STRING, str);
        }
-       return symbol(Sql92Symbols.NUMBER, new Double(str));
+       return symbol(Sql92Symbols.NUMBER, Double.valueOf(str));
     }
 
 %}
@@ -219,7 +219,7 @@ Exponent = [eE] [+-]? [0-9]+
        before returning */
     {number_literal}  { 
                          if (log.isLoggable(Level.FINE)) logBuffer.append(yytext());
-                         return symbol(Sql92Symbols.NUMBER, new Double(yytext())); 
+                         return symbol(Sql92Symbols.NUMBER, Double.valueOf(yytext())); 
                       }
    
 

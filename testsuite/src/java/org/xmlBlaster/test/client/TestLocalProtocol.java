@@ -142,7 +142,7 @@ public class TestLocalProtocol extends TestCase implements I_Callback {
          log.info("Success: Subscribe on subscriptionId=" + subscribeOid + " done");
          assertTrue("returned null subscriptionId", subscribeOid != null);
          
-         subscriberTable.put(subscribeOid, new Integer(0));
+         subscriberTable.put(subscribeOid, Integer.valueOf(0));
          
          xmlKey = "<key oid='' queryType='XPATH'>\n" +
             "//TestLocalProtocol-AGENT[@id='3']" +
@@ -152,7 +152,7 @@ public class TestLocalProtocol extends TestCase implements I_Callback {
          log.info("Success: Subscribe on subscriptionId=" + subscribeOid2 + " done");
          assertTrue("returned null subscriptionId", subscribeOid2 != null);
          
-         subscriberTable.put(subscribeOid2, new Integer(1));
+         subscriberTable.put(subscribeOid2, Integer.valueOf(1));
 
       } catch(XmlBlasterException e) {
          log.warning("XmlBlasterException: " + e.getMessage());

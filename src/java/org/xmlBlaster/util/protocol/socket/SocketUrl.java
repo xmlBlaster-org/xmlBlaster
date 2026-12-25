@@ -233,7 +233,7 @@ public class SocketUrl {
                portStr = portStr.substring(0, pos); // strip path e.g. "socket://myHost:8000/path/subpath"
             }
             try {
-               this.port = (new Integer(portStr)).intValue();
+               this.port = Integer.parseInt(portStr);
             }
             catch (NumberFormatException e) {
                throw new XmlBlasterException(this.glob, ErrorCode.RESOURCE_CONFIGURATION_ADDRESS, ME, "Your given SOCKET url '" + url + "' port '" + portStr + "' is invalid");

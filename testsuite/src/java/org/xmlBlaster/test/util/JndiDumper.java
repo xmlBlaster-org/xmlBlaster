@@ -86,13 +86,13 @@ public class JndiDumper {
          String factory = null;
          for (int i=0; i<args.length-1; i++) {
             if (args[i].equalsIgnoreCase("-startNamingService")) {
-               startNamingService = (new Boolean(args[++i])).booleanValue();
+               startNamingService = Boolean.parseBoolean(args[++i]);
             }
             else if (args[i].equalsIgnoreCase("-java.naming.factory.initial")) {
                factory = args[++i];
             }
             else if (args[i].equalsIgnoreCase("-fillNames")) {
-               fillNames = (new Boolean(args[++i])).booleanValue();
+               fillNames = Boolean.parseBoolean(args[++i]);
             }
          }
 

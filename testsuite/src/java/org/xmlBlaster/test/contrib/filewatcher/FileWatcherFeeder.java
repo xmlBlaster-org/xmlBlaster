@@ -97,7 +97,7 @@ public class FileWatcherFeeder extends GlobalInfo {
          else if (nmax > 10)
             nmax = 10;
          for (int j=0; j < nmax; j++) {
-            Double newKey = new Double(random.nextDouble());
+            Double newKey = Double.valueOf(random.nextDouble());
             newHosts.put(newKey, keys[i]);
          }
       }

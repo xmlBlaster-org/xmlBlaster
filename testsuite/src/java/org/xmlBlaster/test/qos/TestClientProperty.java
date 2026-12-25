@@ -111,7 +111,7 @@ public class TestClientProperty extends TestCase implements I_Callback
          ConnectQos qos = new ConnectQos(this.glob);
          qos.addClientProperty("oneKey", "oneValue");
          qos.addClientProperty("twoKey", "twoValue");
-         qos.addClientProperty("threeKey", new Integer(55));
+         qos.addClientProperty("threeKey", Integer.valueOf(55));
          String literal = qos.serialize();
 
          ConnectQosData data = I_ConnectQosFactory.parse(this.glob, literal);
@@ -128,7 +128,7 @@ public class TestClientProperty extends TestCase implements I_Callback
       DisconnectQos qos = new DisconnectQos(this.glob);
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
-      qos.addClientProperty("threeKey", new Integer(55));
+      qos.addClientProperty("threeKey", Integer.valueOf(55));
       String literal = qos.serialize();
 
       try {
@@ -147,7 +147,7 @@ public class TestClientProperty extends TestCase implements I_Callback
       PublishQos qos = new PublishQos(this.glob);
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
-      qos.addClientProperty("threeKey", new Integer(55));
+      qos.addClientProperty("threeKey", Integer.valueOf(55));
       String literal = qos.serialize();
       
       try {
@@ -166,7 +166,7 @@ public class TestClientProperty extends TestCase implements I_Callback
       SubscribeQos qos = new SubscribeQos(this.glob);
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
-      qos.addClientProperty("threeKey", new Integer(55));
+      qos.addClientProperty("threeKey", Integer.valueOf(55));
       String literal = qos.serialize();
       
       try {
@@ -185,7 +185,7 @@ public class TestClientProperty extends TestCase implements I_Callback
       UnSubscribeQos qos = new UnSubscribeQos(this.glob);
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
-      qos.addClientProperty("threeKey", new Integer(55));
+      qos.addClientProperty("threeKey", Integer.valueOf(55));
       String literal = qos.serialize();
       
       try {
@@ -205,7 +205,7 @@ public class TestClientProperty extends TestCase implements I_Callback
          ConnectQos qos = new ConnectQos(this.glob);
          qos.addClientProperty("oneKey", "oneValue");
          qos.addClientProperty("twoKey", "twoValue");
-         qos.addClientProperty("threeKey", new Integer(55));
+         qos.addClientProperty("threeKey", Integer.valueOf(55));
          String literal = qos.serialize();
          
          QueryQosData data = I_QueryQosFactory.parse(this.glob, literal);
@@ -222,7 +222,7 @@ public class TestClientProperty extends TestCase implements I_Callback
       EraseQos qos = new EraseQos(this.glob);
       qos.addClientProperty("oneKey", "oneValue");
       qos.addClientProperty("twoKey", "twoValue");
-      qos.addClientProperty("threeKey", new Integer(55));
+      qos.addClientProperty("threeKey", Integer.valueOf(55));
       String literal = qos.serialize();
       
       try {
@@ -255,7 +255,7 @@ public class TestClientProperty extends TestCase implements I_Callback
          PublishQos qos = new PublishQos(this.glob);
          qos.addClientProperty("oneKey", "oneValue");
          qos.addClientProperty("twoKey", "twoValue");
-         qos.addClientProperty("threeKey", new Integer(55));
+         qos.addClientProperty("threeKey", Integer.valueOf(55));
          MsgUnit msg = new MsgUnit(key, "message".getBytes(), qos);
          senderConnection.publish(msg);
 

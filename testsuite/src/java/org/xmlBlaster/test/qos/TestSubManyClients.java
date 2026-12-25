@@ -251,7 +251,7 @@ public class TestSubManyClients extends TestCase implements I_Callback
       try {
          MsgUnit[] msgArr = oneConnection.get(xmlKey, qos);
          String mem = new String(msgArr[0].getContent());
-         return new Long(mem).longValue();
+         return Long.parseLong(mem);
       } catch (XmlBlasterException e) {
          log.warning(e.toString());
          return 0L;

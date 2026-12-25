@@ -103,7 +103,7 @@ public class TestMessages extends TestCase {
          XBMessage msg = new XBMessage(null, content, type);
 
          String[] keys = new String[] {"Boolean", "Byte", "Short", "Int", "Long", "Float", "Double", "String"};
-         Object[] values = new Object[] { new Boolean(false), new Byte((byte)1), new Short((short)2), new Integer(3), new Long(4), new Float(5.01), new Double(6.02), new String("7 String")  };
+         Object[] values = new Object[] { Boolean.valueOf(false), Byte.valueOf((byte)1), Short.valueOf((short)2), Integer.valueOf(3), Long.valueOf(4), Float.valueOf(5.01f), Double.valueOf(6.02), new String("7 String")  };
          
          msg.setBooleanProperty(keys[0], false);
          msg.setByteProperty(keys[1], (byte)1);

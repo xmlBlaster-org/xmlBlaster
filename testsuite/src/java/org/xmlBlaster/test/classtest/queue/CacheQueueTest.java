@@ -290,7 +290,7 @@ public class CacheQueueTest extends TestCase {
                            PriorityEnum enumer = PriorityEnum.toPriorityEnum(prio+4);
                            DummyEntry entry = new DummyEntry(glob, enumer, refQueue.getStorageId(), entrySize, persistent);
                            transients[i] = entry;
-                           inputTable[prio].put(new Long(entry.getUniqueId()), entry);
+                           inputTable[prio].put(Long.valueOf(entry.getUniqueId()), entry);
                         }
                         persistent = true;
                         for (int i=0; i < persistentEntries.length; i++) {
@@ -298,7 +298,7 @@ public class CacheQueueTest extends TestCase {
                            PriorityEnum enumer = PriorityEnum.toPriorityEnum(prio+4);
                            DummyEntry entry = new DummyEntry(glob, enumer, refQueue.getStorageId(), entrySize, persistent);
                            persistentEntries[i] = entry;
-                           inputTable[prio].put(new Long(entry.getUniqueId()), entry);
+                           inputTable[prio].put(Long.valueOf(entry.getUniqueId()), entry);
                         }
 
                         // do the test here ....

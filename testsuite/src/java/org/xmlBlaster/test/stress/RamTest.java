@@ -164,7 +164,7 @@ public class RamTest extends TestCase
          assertTrue("returned msgArr[0].msgUnit.content == null", null != msgArr[0].getContent());
          assertTrue("returned msgArr[0].msgUnit.content.length == 0", 0 != msgArr[0].getContent().length);
          String mem = new String(msgArr[0].getContent());
-         usedMemBefore = new Long(mem).longValue();
+         usedMemBefore = Long.parseLong(mem);
          log.info("xmlBlaster used allocated memory before publishing = " + Global.byteString(usedMemBefore));
 
 
@@ -184,7 +184,7 @@ public class RamTest extends TestCase
 
          // 3. Query the memory allocated in xmlBlaster after publishing all the messages
          msgArr = senderConnection.get(xmlKey, qos);
-         long usedMemAfter = new Long(new String(msgArr[0].getContent())).longValue();
+         long usedMemAfter = Long.parseLong(new String(msgArr[0].getContent()));
          log.info("xmlBlaster used allocated memory after publishing = " + Global.byteString(usedMemAfter));
          log.info("Consumed memory for each message = " + Global.byteString((usedMemAfter-usedMemBefore)/numPublish));
 

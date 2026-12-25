@@ -376,7 +376,7 @@ public class HelloWorldPublish
                   pq.addClientProperty(key, clientPropertyMap.get(key).toString());
                }
                //Example for a typed property:
-               //pq.getData().addClientProperty("ALONG", (new Long(12)));
+               //pq.getData().addClientProperty("ALONG", (Long.valueOf(12)));
             }
 
             if (i == 0) {

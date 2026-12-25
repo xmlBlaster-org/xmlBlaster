@@ -264,7 +264,7 @@ public class LoadTestSub extends TestCase implements I_Callback
       int val = -1;
       if (lastContentNumber >= 0) {
          String number = currentContent.substring(someContent.length());
-         try { val = new Integer(number).intValue(); } catch (NumberFormatException e) { log.severe(e.toString()); }
+         try { val = Integer.parseInt(number); } catch (NumberFormatException e) { log.severe(e.toString()); }
          if (val <= lastContentNumber) {
             log.severe("lastContent=" + lastContentNumber + " currentContent=" + currentContent);
             //assertTrue("Sequence of received message is broken", false);

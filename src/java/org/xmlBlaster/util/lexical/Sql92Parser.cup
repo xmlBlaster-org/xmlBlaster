@@ -190,14 +190,14 @@ logic_term  ::=
                RESULT = p1;
             }
             else {
-               RESULT = new Boolean(p1.booleanValue() || p2.booleanValue()); 
+               RESULT = Boolean.valueOf(p1.booleanValue() || p2.booleanValue()); 
             }   
         :}
       | logic_factor:p
         {:
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("logic_term(logic_factor) '" +  p + "'");
             if (p == null) {
-               RESULT  = new Boolean(false);
+               RESULT  = Boolean.valueOf(false);
             }   
             else {
                RESULT = p;
@@ -210,17 +210,17 @@ logic_factor ::=
         {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("logic_factor(logic_factor AND logic_term): '" + p1 + " AND " + p2 + "'");
             if (p1 == null || p2 == null) {
-               RESULT  = new Boolean(false);
+               RESULT  = Boolean.valueOf(false);
             }   
             else {
-               RESULT = new Boolean(p1.booleanValue() && p2.booleanValue()); 
+               RESULT = Boolean.valueOf(p1.booleanValue() && p2.booleanValue()); 
             }
         :}
       | pred:p
         {:
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("logic_factor(pred) '" +  p + "'");
             if (p == null) {
-               RESULT  = new Boolean(false);
+               RESULT  = Boolean.valueOf(false);
             }   
             else {
                RESULT = p;
@@ -234,10 +234,10 @@ pred
        {: 
           if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("pred(!pred) '!" + p + "'");
           if (p == null) {
-             RESULT = new Boolean(true);
+             RESULT = Boolean.valueOf(true);
           }
           else {   
-             RESULT = new Boolean(!p.booleanValue()); 
+             RESULT = Boolean.valueOf(!p.booleanValue()); 
           }   
        :}
     | L_BRACKET logic_term:p R_BRACKET
@@ -285,66 +285,66 @@ basic_pred ::=
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " = " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(false);
+               RESULT = Boolean.valueOf(false);
             }   
             else {
-               if (e1 instanceof String) RESULT = new Boolean(e1.equals(e2)); 
-               else RESULT = new Boolean(((Double)e1).doubleValue() == ((Double)e2).doubleValue());
+               if (e1 instanceof String) RESULT = Boolean.valueOf(e1.equals(e2)); 
+               else RESULT = Boolean.valueOf(((Double)e1).doubleValue() == ((Double)e2).doubleValue());
             }
           :}
       | expr:e1 DIFF expr:e2 
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " != " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(true);
+               RESULT = Boolean.valueOf(true);
             }
             else {   
-               if (e1 instanceof String) RESULT = new Boolean(!e1.equals(e2)); 
-               else RESULT = new Boolean(!(((Double)e1).doubleValue() == ((Double)e2).doubleValue()));
+               if (e1 instanceof String) RESULT = Boolean.valueOf(!e1.equals(e2)); 
+               else RESULT = Boolean.valueOf(!(((Double)e1).doubleValue() == ((Double)e2).doubleValue()));
             }   
           :}
       | expr:e1 LT expr:e2
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " < " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(false);
+               RESULT = Boolean.valueOf(false);
             }
             else {   
-               if (e1 instanceof String) RESULT = new Boolean(((String)e1).compareTo((String)e2) < 0); 
-               else RESULT = new Boolean( ((Double)e1).doubleValue() < ((Double)e2).doubleValue());
+               if (e1 instanceof String) RESULT = Boolean.valueOf(((String)e1).compareTo((String)e2) < 0); 
+               else RESULT = Boolean.valueOf( ((Double)e1).doubleValue() < ((Double)e2).doubleValue());
             }   
           :}
       | expr:e1 LET expr:e2
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " <= " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(false);
+               RESULT = Boolean.valueOf(false);
             }
             else {   
-               if (e1 instanceof String) RESULT = new Boolean(((String)e1).compareTo((String)e2) <= 0); 
-               else RESULT = new Boolean( ((Double)e1).doubleValue() <= ((Double)e2).doubleValue());
+               if (e1 instanceof String) RESULT = Boolean.valueOf(((String)e1).compareTo((String)e2) <= 0); 
+               else RESULT = Boolean.valueOf( ((Double)e1).doubleValue() <= ((Double)e2).doubleValue());
             }   
           :}
       | expr:e1 GT expr:e2
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " > " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(false);
+               RESULT = Boolean.valueOf(false);
             }
             else {   
-               if (e1 instanceof String) RESULT = new Boolean(((String)e1).compareTo((String)e2) > 0); 
-               else RESULT = new Boolean( ((Double)e1).doubleValue() > ((Double)e2).doubleValue());
+               if (e1 instanceof String) RESULT = Boolean.valueOf(((String)e1).compareTo((String)e2) > 0); 
+               else RESULT = Boolean.valueOf( ((Double)e1).doubleValue() > ((Double)e2).doubleValue());
             }   
           :}
       | expr:e1 GET expr:e2
          {: 
             if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("basic_pred '" + e1 + " >= " + e2 + "'");
             if (e1 == null || e2 == null) {
-               RESULT = new Boolean(false);
+               RESULT = Boolean.valueOf(false);
             }
             else {   
-               if (e1 instanceof String) RESULT = new Boolean(((String)e1).compareTo((String)e2) >= 0); 
-               else RESULT = new Boolean( ((Double)e1).doubleValue() >= ((Double)e2).doubleValue());
+               if (e1 instanceof String) RESULT = Boolean.valueOf(((String)e1).compareTo((String)e2) >= 0); 
+               else RESULT = Boolean.valueOf( ((Double)e1).doubleValue() >= ((Double)e2).doubleValue());
             }   
          :}
        ;  
@@ -357,14 +357,14 @@ between_pred ::=
            {:
               if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("between_pred: '" + e1 + " BETWEEN " + e2 + " AND " + e3 + "'");
               if (e1 == null || e2 == null || e3 == null) {
-                 RESULT = new Boolean(false);
+                 RESULT = Boolean.valueOf(false);
               }
               else {
                  if (e1 instanceof String) {
-                    RESULT = new Boolean((((String)e1).compareTo((String)e2) >= 0) && (((String)e1).compareTo((String)e3) <= 0));
+                    RESULT = Boolean.valueOf((((String)e1).compareTo((String)e2) >= 0) && (((String)e1).compareTo((String)e3) <= 0));
                  }
                  else {
-                    RESULT = new Boolean(((Double)e1).doubleValue() >= ((Double)e2).doubleValue() && ((Double)e1).doubleValue() <= ((Double)e3).doubleValue());
+                    RESULT = Boolean.valueOf(((Double)e1).doubleValue() >= ((Double)e2).doubleValue() && ((Double)e1).doubleValue() <= ((Double)e3).doubleValue());
                  }
               }   
            :}
@@ -373,17 +373,17 @@ between_pred ::=
 
 null_pred ::=  
         STRING:l IS NULL 
-           {: RESULT = new Boolean(l == null); :}
+           {: RESULT = Boolean.valueOf(l == null); :}
       | STRING:l IS NOT NULL
-           {: RESULT = new Boolean(l != null); :}
+           {: RESULT = Boolean.valueOf(l != null); :}
       | NUMBER:l IS NULL 
-           {: RESULT = new Boolean(l == null); :}
+           {: RESULT = Boolean.valueOf(l == null); :}
       | NUMBER:l IS NOT NULL
-           {: RESULT = new Boolean(l != null); :}
+           {: RESULT = Boolean.valueOf(l != null); :}
       | NULL_OBJECT IS NULL
-           {: RESULT = new Boolean(true); :}
+           {: RESULT = Boolean.valueOf(true); :}
       | NULL_OBJECT IS NOT NULL
-           {: RESULT = new Boolean(false); :}
+           {: RESULT = Boolean.valueOf(false); :}
       ;
 
 like_pred ::=  STRING:p1 LIKE STRING:p2
@@ -391,64 +391,64 @@ like_pred ::=  STRING:p1 LIKE STRING:p2
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " LIKE " + p2 + "'");
            LikeOpWrapper wrapper = parser.getExpression(p2, (char)0, true);
            if (wrapper != null) {
-              RESULT = new Boolean(wrapper.match(p1));
+              RESULT = Boolean.valueOf(wrapper.match(p1));
            }
            else {
-              RESULT = new Boolean(false);
+              RESULT = Boolean.valueOf(false);
            }
         :}
      | NULL_OBJECT:p1 LIKE STRING:p2
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " LIKE " + p2 + "'");
-           RESULT = new Boolean(false);     
+           RESULT = Boolean.valueOf(false);     
         :}
      | STRING:p1 NOT LIKE STRING:p2
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " NOT LIKE " + p2 + "'");
            LikeOpWrapper wrapper = parser.getExpression(p2, (char)0, true);
            if (wrapper != null) {
-              RESULT = new Boolean(!wrapper.match(p1));
+              RESULT = Boolean.valueOf(!wrapper.match(p1));
            }
            else {
-              RESULT = new Boolean(true);
+              RESULT = Boolean.valueOf(true);
            }
         :}
      | NULL_OBJECT:p1 NOT LIKE STRING:p2
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " NOT LIKE " + p2 + "'");
-           RESULT = new Boolean(true);
+           RESULT = Boolean.valueOf(true);
         :}
      | STRING:p1 LIKE STRING:p2 ESCAPE ESC:esc
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " LIKE " + p2 + " ESCAPE " + esc + "'");
            LikeOpWrapper wrapper = parser.getExpression(p2, esc.charValue(), true);
            if (wrapper != null) {
-              RESULT = new Boolean(wrapper.match(p1));
+              RESULT = Boolean.valueOf(wrapper.match(p1));
            }
            else {
-              RESULT = new Boolean(false);
+              RESULT = Boolean.valueOf(false);
            }
         :}
      | NULL_OBJECT:p1 LIKE STRING:p2 ESCAPE ESC:esc
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " LIKE " + p2 + " ESCAPE " + esc + "'");
-           RESULT = new Boolean(false);
+           RESULT = Boolean.valueOf(false);
         :}
      | STRING:p1 NOT LIKE STRING:p2 ESCAPE ESC:esc
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " NOT LIKE " + p2 + " ESCAPE " + esc + "'");
            LikeOpWrapper wrapper = parser.getExpression(p2, esc.charValue(), true);
            if (wrapper != null) {
-              RESULT = new Boolean(!wrapper.match(p1));
+              RESULT = Boolean.valueOf(!wrapper.match(p1));
            }
            else {
-              RESULT = new Boolean(true);
+              RESULT = Boolean.valueOf(true);
            }
         :}
      | NULL_OBJECT:p1 NOT LIKE STRING:p2 ESCAPE ESC:esc
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("like_pred: '" + p1 + " NOT LIKE " + p2 + " ESCAPE " + esc + "'");
-           RESULT = new Boolean(true);
+           RESULT = Boolean.valueOf(true);
         :}
      ;
 
@@ -458,16 +458,16 @@ regex_pred ::=  STRING:p1 REGEX STRING:p2
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("regex_pred: '" + p1 + " REGEX " + p2 + "'");
            LikeOpWrapper wrapper = parser.getExpression(p2, (char)0, false);
            if (wrapper != null) {
-              RESULT = new Boolean(wrapper.match(p1));
+              RESULT = Boolean.valueOf(wrapper.match(p1));
            }
            else {
-              RESULT = new Boolean(false);
+              RESULT = Boolean.valueOf(false);
            }
         :}                
      | NULL_OBJECT:p1 REGEX STRING:p2
         {: 
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("regex_pred: '" + p1 + " REGEX " + p2 + "'");
-           RESULT = new Boolean(false);
+           RESULT = Boolean.valueOf(false);
         :}
      ;
 
@@ -501,28 +501,28 @@ in_pred ::=
        expr:e IN L_BRACKET in_value:v R_BRACKET 
          {:
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("in_pred '" + e + "IN(" + v + ")'");
-           if (e == null || v == null) RESULT = new Boolean(false);
+           if (e == null || v == null) RESULT = Boolean.valueOf(false);
            else {
-              if (e instanceof String) RESULT = new Boolean(e.equals(v));
-              else RESULT = new Boolean(((Double)e).doubleValue() == ((Double)v).doubleValue());
+              if (e instanceof String) RESULT = Boolean.valueOf(e.equals(v));
+              else RESULT = Boolean.valueOf(((Double)e).doubleValue() == ((Double)v).doubleValue());
            }
          :}
      | expr:e IN L_BRACKET in_term:s R_BRACKET 
         {:
            if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("in_pred '" + e + " IN (" + s + ")'");
-           if (e == null || s == null) RESULT = new Boolean(false);
+           if (e == null || s == null) RESULT = Boolean.valueOf(false);
            else {
-              RESULT = new Boolean(s.contains(e));
+              RESULT = Boolean.valueOf(s.contains(e));
            }
         :}
 /*
      | NOT in_pred:p
        {:
          if (p == null) {
-            RESULT = new Boolean(true);
+            RESULT = Boolean.valueOf(true);
          }
          else {   
-            RESULT = new Boolean(!p.booleanValue());
+            RESULT = Boolean.valueOf(!p.booleanValue());
          }   
        :};
 */
@@ -551,7 +551,7 @@ math_term  ::=
                RESULT = p1;
             }
             else {                          
-               RESULT = new Double(p1.doubleValue() + p2.doubleValue());
+               RESULT = Double.valueOf(p1.doubleValue() + p2.doubleValue());
             }   
         :}
       | math_term:p1 MINUS math_term:p2
@@ -564,7 +564,7 @@ math_term  ::=
                RESULT = p1;
             }
             else {                          
-               RESULT = new Double(p1.doubleValue() - p2.doubleValue());
+               RESULT = Double.valueOf(p1.doubleValue() - p2.doubleValue());
             }   
         :}
       | math_factor:p
@@ -582,7 +582,7 @@ math_factor ::=
                RESULT = null;
             }   
             else {
-               RESULT = new Double(p1.doubleValue() * p2.doubleValue());
+               RESULT = Double.valueOf(p1.doubleValue() * p2.doubleValue());
             }   
         :}
       | math_factor:p1 DIV math_term:p2
@@ -592,7 +592,7 @@ math_factor ::=
                RESULT = null;
             }   
             else {
-               RESULT = new Double(p1.doubleValue() / p2.doubleValue());
+               RESULT = Double.valueOf(p1.doubleValue() / p2.doubleValue());
             }   
         :}
       | math_pred:p
@@ -611,7 +611,7 @@ math_pred
              RESULT = null;
           }
           else {   
-             RESULT = new Double(-p.doubleValue()); 
+             RESULT = Double.valueOf(-p.doubleValue()); 
           }   
        :}  %prec UMINUS
     | PLUS math_pred:p
@@ -641,7 +641,7 @@ ESC ::=
     | STRING:p 
        {: 
           if (Sql92Parser.log.isLoggable(Level.FINER)) Sql92Parser.log.finer("ESC(STRING) '" + p + "'");
-          RESULT = new Character(p.charAt(0));
+          RESULT = Character.valueOf(p.charAt(0));
        :}
     ;
 
