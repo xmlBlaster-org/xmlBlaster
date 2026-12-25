@@ -8,6 +8,7 @@ package org.xmlBlaster.client;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.SessionName;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.MsgUnit;
 import org.xmlBlaster.util.qos.address.Destination;
 import org.xmlBlaster.client.key.PublishKey;
@@ -104,7 +105,7 @@ public class XmlDbMessageWrapper
     */
    public String toXml() throws XmlBlasterException
    {
-      if (content == null) throw new XmlBlasterException(ME, "Please use init() method before calling toXml().");
+      if (content == null) throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, "Please use init() method before calling toXml().");
       return content;
    }
 

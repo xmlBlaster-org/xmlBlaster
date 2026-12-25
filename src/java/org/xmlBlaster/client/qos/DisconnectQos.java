@@ -70,6 +70,7 @@ public class DisconnectQos
    }
 
    /** @deprecated */
+   @Deprecated
    public DisconnectQos() {
       this(null, null);
    }

@@ -121,6 +121,7 @@ public final class UnSubscribeQos
     * {@link org.xmlBlaster.client.qos.GetQos#serialize()}
     * @return An XML ASCII string
     */
+   @Deprecated
    public String toXml() {
       I_QueryQosFactory f = glob.getQueryQosFactory("<qos/>"); // make sure we get a factory that produces xml
       return f.writeObject(queryQosData, "", null); 

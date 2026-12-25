@@ -63,6 +63,7 @@ public class AuthenticateImpl {
     * @deprecated Use connect() instead
     * @return The secret sessionId as a raw string
     */
+   @Deprecated
    public String login(String loginName, String passwd,
                        String qos_literal, String sessionId)
                           throws XmlBlasterException
@@ -102,6 +103,7 @@ public class AuthenticateImpl {
     * @exception XmlBlasterException If client is unknown
     * @deprecated Use disconnect() instead
     */
+   @Deprecated
    public String logout(String sessionId) throws XmlBlasterException
    {
    if (log.isLoggable(Level.FINER)) log.finer("Entering logout(sessionId=" + sessionId + ")");

@@ -166,7 +166,7 @@ public class JdbcDriver implements I_Driver, I_Publish
 
       if (loginName==null || passwd==null) {
          log.severe("login failed: please use no null arguments for connect()");
-         throw new XmlBlasterException("LoginFailed.InvalidArguments", "login failed: please use no null arguments for connect()");
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, "LoginFailed.InvalidArguments", "login failed: please use no null arguments for connect()");
       }
 
       // "JDBC" below is the 'callback protocol type', which results in instantiation of the given class:

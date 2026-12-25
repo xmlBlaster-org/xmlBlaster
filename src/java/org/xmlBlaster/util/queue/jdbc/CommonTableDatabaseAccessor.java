@@ -1060,6 +1060,7 @@ public class CommonTableDatabaseAccessor implements I_StorageProblemListener, I_
     * @return the current amount of bytes used in the table.
     * @deprecated Use {@link #getNumOfAll(String)} 
     */
+   @Deprecated
    public long getNumOfBytes(String queueName)
       throws XmlBlasterException {
 
@@ -2406,6 +2407,7 @@ public class CommonTableDatabaseAccessor implements I_StorageProblemListener, I_
     * how big the size is.
     * @deprecated Use {@link #getNumOfAll(String)} 
     */
+   @Deprecated
    public final long getNumOfEntries(String queueName)
       throws XmlBlasterException {
       if (!this.isConnected) {
@@ -2454,6 +2456,7 @@ public class CommonTableDatabaseAccessor implements I_StorageProblemListener, I_
     * how big the size is.
     * @deprecated Use {@link #getNumOfAll(String)} 
     */
+   @Deprecated
    public final long getNumOfPersistents(String queueName)
       throws XmlBlasterException {
 
@@ -2505,6 +2508,7 @@ public class CommonTableDatabaseAccessor implements I_StorageProblemListener, I_
     * Replaced all four selects with one:
     *  "select count(*), sum(byteSize), durable from XB_ENTRIES WHERE queueName='history_xmlBlaster_192_168_1_4_3412Hello' GROUP BY durable;"
     */
+   @Deprecated
    public final long getSizeOfPersistents(String queueName)
       throws XmlBlasterException {
       if (log.isLoggable(Level.FINER)) log.finer("Entering");

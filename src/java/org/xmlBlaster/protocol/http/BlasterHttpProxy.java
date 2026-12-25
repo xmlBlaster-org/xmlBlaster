@@ -6,6 +6,7 @@ Comment:   This class contains some useful, static helper methods.
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.protocol.http;
 
+import org.xmlBlaster.util.def.ErrorCode;
 import java.rmi.RemoteException;
 import java.io.*;
 import java.util.*;
@@ -82,7 +83,7 @@ public class BlasterHttpProxy
     */
    public static void addHttpPushHandler(String sessionId, HttpPushHandler httpPushHandler) throws XmlBlasterException {
       if (sessionId == null) {
-         throw new XmlBlasterException(ME+".NoSessionId", "Sorry, no valid session ID, are cookies disabled?");
+         throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME+".NoSessionId", "Sorry, no valid session ID, are cookies disabled?");
       }
       synchronized(httpPushHandlers) {
          httpPushHandlers.put(sessionId, httpPushHandler);
@@ -98,14 +99,14 @@ public class BlasterHttpProxy
     */
    public static HttpPushHandler getHttpPushHandler(String sessionId) throws XmlBlasterException {
       if (sessionId == null) {
-         throw new XmlBlasterException(ME+".NoSessionId", "Sorry, no valid session ID, are cookies disabled?");
+         throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME+".NoSessionId", "Sorry, no valid session ID, are cookies disabled?");
       }
       synchronized(httpPushHandlers) {
          HttpPushHandler pc = (HttpPushHandler)httpPushHandlers.get(sessionId);
          if (pc != null)
             return pc;
       }
-      throw new XmlBlasterException(ME, "Session not registered yet (sessionId="+sessionId+")");
+      throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME, "Session not registered yet (sessionId="+sessionId+")");
    }
 
    /**

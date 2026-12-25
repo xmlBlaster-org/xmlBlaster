@@ -499,6 +499,7 @@ public final class MsgQosData extends QosData implements java.io.Serializable, C
     * 2001-12-07 23:31:45.862000004
     * @deprecated Use getXmlRcvTimestamp()
     */
+   @Deprecated
    public String getRcvTime() {
       return (rcvTimestamp != null) ? rcvTimestamp.toString() : "";
    }

@@ -10,6 +10,7 @@ import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.util.MsgUnit;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.engine.ServerScope;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.util.key.QueryKeyData;
@@ -119,7 +120,7 @@ public final class SnmpGateway implements I_ExternGateway // , SnmpInterface ?
       } catch (Exception e) {
          String text = "Subagent connection over AGENTX to SNMP-agent on " + this.hostname + ":" + this.port + " failed:" + e.toString();
          log.severe(text);
-         throw new XmlBlasterException(ME, text);
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, text);
       }
 
       initMib();

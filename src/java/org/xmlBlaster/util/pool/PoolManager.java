@@ -5,6 +5,7 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.pool;
 
+import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.Timeout;
 import org.xmlBlaster.util.def.ErrorCode;
@@ -291,7 +292,7 @@ public final class PoolManager
          else
             if (busy.size() >= maxInstances) {
                // CAUTION: ErrorCode.RESOURCE_EXHAUST is a well defined string which may not be changed, it is used from the caller to identify the situation
-               XmlBlasterException e = new XmlBlasterException("ResourceExhaust", "Sorry, " + maxInstances + " resources consumed, no more resources available");
+               XmlBlasterException e = new XmlBlasterException((Global)null, ErrorCode.LEGACY, "ResourceExhaust", "Sorry, " + maxInstances + " resources consumed, no more resources available");
                e.changeErrorCode(ErrorCode.RESOURCE_EXHAUST);
                throw e;
             }
@@ -356,7 +357,7 @@ public final class PoolManager
       }
       catch (Exception e) {
          String text = "Can't generate a unique instanceId: " + e.toString();
-         throw new XmlBlasterException("ResourceNoId", text);
+         throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, "ResourceNoId", text);
       }
    }
 
@@ -422,12 +423,12 @@ public final class PoolManager
    private ResourceWrapper findLow(String instanceId) throws XmlBlasterException {
       if (instanceId == null) {
          String text = "Your resource ID is null";
-         throw new XmlBlasterException("ResourceNotFound", text);
+         throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, "ResourceNotFound", text);
       }
       ResourceWrapper rw = findBusySilent(instanceId);
       if (rw == null) {
          String text = "Resource '" + instanceId + "' is invalid, timed out?";
-         throw new XmlBlasterException("ResourceNotFound", text);
+         throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, "ResourceNotFound", text);
       }
       return rw;
    }

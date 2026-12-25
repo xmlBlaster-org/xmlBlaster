@@ -42,6 +42,7 @@ public final class MsgUnitRaw implements java.io.Serializable // Is serializable
     * @param content
     * @param qos
     */
+   @Deprecated
    public MsgUnitRaw(Object msgUnit, String key, byte[] content, String qos) {
       this(msgUnit, Constants.toUtf8Bytes(key), content, Constants.toUtf8Bytes(qos));
    }
@@ -54,6 +55,7 @@ public final class MsgUnitRaw implements java.io.Serializable // Is serializable
     * @param encodedContent
     * @param qos
     */
+   @Deprecated
    public MsgUnitRaw(String key, EncodableData encodedContent, String qos) {
       this(Constants.toUtf8Bytes(key), encodedContent, Constants.toUtf8Bytes(qos));
    }   

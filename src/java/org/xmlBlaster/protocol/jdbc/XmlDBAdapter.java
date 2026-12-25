@@ -12,6 +12,7 @@ import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.util.XmlNotPortable;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.MsgUnit;
 import org.xmlBlaster.util.def.Constants;
 import org.xmlBlaster.engine.qos.GetReturnQosServer;
@@ -129,7 +130,7 @@ public class XmlDBAdapter
       }
       catch (Exception e) {
          log.warning("Problems with request: " + new String(content));
-         XmlBlasterException ex = new XmlBlasterException(ME+".SqlInitError", e.getMessage());
+         XmlBlasterException ex = new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME+".SqlInitError", e.getMessage());
          return getResponseMessage(ex.toXml().getBytes(), "XmlBlasterException");
       }
 
@@ -222,7 +223,7 @@ public class XmlDBAdapter
          // To be on the save side we always destroy the connection:
          namedPool.eraseConnection(descriptor.getUrl(), descriptor.getUsername(), descriptor.getPassword(), conn);
          conn = null;
-         throw new XmlBlasterException(ME, str);
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, str);
       }
       catch (Throwable e) {
          e.printStackTrace();
@@ -230,7 +231,7 @@ public class XmlDBAdapter
          log.severe(str + ": We destroy the connection in case it's stale");
          namedPool.eraseConnection(descriptor.getUrl(), descriptor.getUsername(), descriptor.getPassword(), conn);
          conn = null;
-         throw new XmlBlasterException(ME, str);
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, str);
       }
       finally {
          try {
@@ -262,7 +263,7 @@ public class XmlDBAdapter
          return factory.newDocumentBuilder().newDocument();
       } catch (ParserConfigurationException e) {
          log.severe("Can't create xml document: " + e.toString());
-         throw new XmlBlasterException(ME, "Can't create xml document: " + e.toString());
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, "Can't create xml document: " + e.toString());
       }
    }
 

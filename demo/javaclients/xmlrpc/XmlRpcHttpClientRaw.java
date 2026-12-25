@@ -17,6 +17,7 @@ import java.net.MalformedURLException;
 import java.util.logging.Logger;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.def.ErrorCode;
 
 /**
  * Raw demo showing how to implement a client which connects to xmlBlaster via
@@ -91,11 +92,11 @@ public class XmlRpcHttpClientRaw
 
       catch (MalformedURLException ex1) {
          log.severe(ex1.toString());
-         throw new XmlBlasterException(ME, ex1.toString());
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, ex1.toString());
       }
       catch (IOException ex2) {
          log.severe(ex2.toString());
-         throw new XmlBlasterException(ME, ex2.toString());
+         throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME, ex2.toString());
       }
 
       return ret.toString();

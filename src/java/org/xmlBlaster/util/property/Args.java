@@ -1,5 +1,7 @@
 package org.xmlBlaster.util.property;
 
+import org.xmlBlaster.util.def.ErrorCode;
+import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
 
 /*------------------------------------------------------------------------------
@@ -48,11 +50,11 @@ public class Args
          return defaultVal;
       for (int ii = 0; ii < args.length; ii++) {
          if (args[ii] == null) {
-            throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
          }
          if (args[ii].equals(key)) {
             if (ii >= args.length - 1)
-               throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for parameter " + key);
+               throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for parameter " + key);
             return args[++ii];
          }
       }
@@ -72,11 +74,11 @@ public class Args
          return defaultVal;
       for (int ii = 0; ii < args.length; ii++) {
          if (args[ii] == null) {
-            throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
          }
          if (args[ii].equals(key)) {
             if (ii >= args.length - 1)
-               throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for parameter " + key);
+               throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for parameter " + key);
             return args[++ii].getBytes();
          }
       }
@@ -96,11 +98,11 @@ public class Args
          return defaultVal;
       for (int ii = 0; ii < args.length; ii++) {
          if (args[ii] == null) {
-            throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
          }
          if (args[ii].equals(key)) {
             if (ii >= args.length - 1)
-               throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for parameter " + key);
+               throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for parameter " + key);
             String str = args[++ii];
             if (str == null)
                return defaultVal;
@@ -131,11 +133,11 @@ public class Args
          return defaultVal;
       for (int ii = 0; ii < args.length; ii++) {
          if (args[ii] == null) {
-            throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for args[" + ii + "], null is not allowed");
          }
          if (args[ii].equals(key)) {
             if (ii >= args.length - 1)
-               throw new XmlBlasterException(ME + ".InvalidKey", "Please specify a value for parameter " + key);
+               throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, ME + ".InvalidKey", "Please specify a value for parameter " + key);
             String str = args[++ii];
             if (str == null)
                return defaultVal;

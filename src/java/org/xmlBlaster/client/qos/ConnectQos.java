@@ -279,6 +279,7 @@ public final class ConnectQos
     * @param Set if we allow multiple updates for the same message if we have subscribed multiple times to it.
     * @deprecated Please use multiSubscribe=false from SubscribeQos
     */
+   @Deprecated
    public void setDuplicateUpdates(boolean duplicateUpdates) {
       this.connectQosData.setDuplicateUpdates(duplicateUpdates);
    }
@@ -287,6 +288,7 @@ public final class ConnectQos
     * @return true if we allow multiple updates for the same message if we have subscribed multiple times to it.
     * @deprecated Please use multiSubscribe=false from SubscribeQos
     */
+   @Deprecated
    public boolean duplicateUpdates() {
       return this.connectQosData.duplicateUpdates();
    }
@@ -393,24 +395,6 @@ public final class ConnectQos
      return serialize();
    }
 
-   /**
-    * Access the security interceptor to encrypt/decrypt.
-    * @return I_MsgSecurityInterceptor plugin or null
-    * @deprecated No use for this
-    */
-   //public I_MsgSecurityInterceptor getSecurityInterceptor() {
-   //   return this.securityInterceptor;
-   //}
-
-   /*
-    * Access the security interceptor to encrypt/decrypt.
-    * @return I_MsgSecurityInterceptor
-    * @deprecated No use for this
-   //public void setSecurityInterceptor(I_MsgSecurityInterceptor securityInterceptor) {
-   //   this.securityInterceptor = securityInterceptor;
-   //}
-   */
-   
    /**
     * Sets a client property (an application specific property) to the
     * given value

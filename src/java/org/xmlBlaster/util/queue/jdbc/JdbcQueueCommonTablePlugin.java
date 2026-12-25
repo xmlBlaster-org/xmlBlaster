@@ -648,6 +648,7 @@ public final class JdbcQueueCommonTablePlugin implements I_Queue, I_StoragePlugi
     * @see I_Queue#peekWithLimitEntry(I_QueueEntry)
     * @deprecated
     */
+   @Deprecated
    public ArrayList peekWithLimitEntry(I_QueueEntry limitEntry) throws XmlBlasterException {
       if (log.isLoggable(Level.FINER)) log.finer("peekWithLimitEntry called");
       if (limitEntry == null) return new ArrayList();

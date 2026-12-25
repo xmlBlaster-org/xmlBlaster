@@ -6,6 +6,7 @@ import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.XmlBlasterException;
+import org.xmlBlaster.util.def.ErrorCode;
 import org.xmlBlaster.util.plugin.PluginInfo;
 import java.util.Hashtable;
 import java.awt.*;
@@ -97,8 +98,8 @@ public class Manager implements I_Manager{
    void changeSecretSessionId(String oldSessionId, String newSessionId) throws XmlBlasterException {
       synchronized(sessions) {
          Session session = (Session)sessions.get(oldSessionId);
-         if (session == null) throw new XmlBlasterException(ME+".unknownSessionId", "Unknown sessionId!");
-         if (sessions.get(newSessionId) != null) throw new XmlBlasterException(ME+".invalidSessionId", "This sessionId is already in use!");
+         if (session == null) throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME+".unknownSessionId", "Unknown sessionId!");
+         if (sessions.get(newSessionId) != null) throw new XmlBlasterException(this.glob, ErrorCode.LEGACY, ME+".invalidSessionId", "This sessionId is already in use!");
          sessions.put(session, newSessionId);
          sessions.remove(oldSessionId);
       }

@@ -202,20 +202,6 @@ public final class XmlKey
    }
 
    /**
-    * @deprecated use getOid()
-    */
-   public final String getUniqueKey() {
-      return this.keyData.getOid();
-   }
-
-   /**
-    * @deprecated use getOid()
-    */
-   public final String getKeyOid() {
-      return this.keyData.getOid();
-   }
-
-   /**
     * Accessing the unique oid of <key oid="...">.
     * @return oid
     */
@@ -395,7 +381,7 @@ public final class XmlKey
       try {
          Enumeration nodeIter = XmlNotPortable.getNodeSetFromXPath(xpath, this.xmlKeyDoc);
          if (nodeIter != null && nodeIter.hasMoreElements()) {
-            log.info("XPath subscription '" + xpath + "' matches message '" + getKeyOid() + "'");
+            log.info("XPath subscription '" + xpath + "' matches message '" + getOid() + "'");
             return true;
          }
       }
@@ -403,7 +389,7 @@ public final class XmlKey
          log.warning("XPath query '" + xpath + "' on tiny key DOM tree" + xmlKey_literal + "failed: " + e.getMessage());
          throw new XmlBlasterException(glob, ErrorCode.USER_QUERY_INVALID, ME, "XPath query '" + xpath + "' on tiny key DOM tree" + xmlKey_literal + "failed", e);
       }
-      if (log.isLoggable(Level.FINE)) log.fine("XPath subscription '" + xpath + "' does NOT match message '" + getKeyOid() + "'");
+      if (log.isLoggable(Level.FINE)) log.fine("XPath subscription '" + xpath + "' does NOT match message '" + getOid() + "'");
       return false;
    }
 

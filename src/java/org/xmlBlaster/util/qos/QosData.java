@@ -301,6 +301,7 @@ public abstract class QosData implements java.io.Serializable, Cloneable
     * 2001-12-07 23:31:45.862000004
     * @deprecated Use getXmlRcvTimestamp()
     */
+   @Deprecated
    public synchronized String getRcvTime() {
       return (rcvTimestamp != null) ? rcvTimestamp.toString() : "";
    }
@@ -842,6 +843,7 @@ public abstract class QosData implements java.io.Serializable, Cloneable
     * @see org.xmlBlaster.util.qos.ClientProperty
     * @deprecated Not thread safe, use only with synchronize over getClientPropertiesMutex()
     */
+   @Deprecated
    public synchronized final Map<String, ClientProperty> getClientProperties() {
       return this.clientProperties;
    }

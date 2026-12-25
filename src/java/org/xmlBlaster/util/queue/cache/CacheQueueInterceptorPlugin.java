@@ -793,6 +793,7 @@ public class CacheQueueInterceptorPlugin implements I_Queue, I_StoragePlugin, I_
     * @see I_Queue#peekWithLimitEntry(I_QueueEntry)
     * @deprecated
     */
+   @Deprecated
    public List<I_Entry> peekWithLimitEntry(I_QueueEntry limitEntry) throws XmlBlasterException {
       synchronized(this.peekSync) {
          return this.transientQueue.peekWithLimitEntry(limitEntry);

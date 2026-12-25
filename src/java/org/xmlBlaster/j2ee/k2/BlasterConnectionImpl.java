@@ -17,6 +17,7 @@
  */
 package org.xmlBlaster.j2ee.k2;
 
+import org.xmlBlaster.util.def.ErrorCode;
 import javax.resource.ResourceException;
 
 import org.xmlBlaster.util.XmlBlasterException;
@@ -158,7 +159,7 @@ public class BlasterConnectionImpl implements BlasterConnection {
      */
     public void close() throws XmlBlasterException {
         if (mc == null)
-            throw new XmlBlasterException(null,"Connection invalid, no ManagedConnection available");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, null,"Connection invalid, no ManagedConnection available");
         // Listener stuff!!
         closed = true;
         mc.handleClose(this);
@@ -194,7 +195,7 @@ public class BlasterConnectionImpl implements BlasterConnection {
     // ---- helper methods ----
     private void checkSanity() throws XmlBlasterException{
         if (mc == null)
-            throw new XmlBlasterException(null,"Connection invalid, no ManagedConnection available");
+            throw new XmlBlasterException((Global)null, ErrorCode.LEGACY, null,"Connection invalid, no ManagedConnection available");
         // Nothing to logg to
     }
 

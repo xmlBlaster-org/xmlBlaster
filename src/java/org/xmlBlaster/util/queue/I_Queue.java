@@ -286,6 +286,7 @@ public interface I_Queue extends I_Storage, I_StorageProblemNotifier
     * Note: The limitEntry does not need to be in the queue.
     * @deprecated you should use directly removeWithLimitEntry
     */
+   @Deprecated
    List<I_Entry> peekWithLimitEntry(I_QueueEntry limitEntry) throws XmlBlasterException;
 
    /**

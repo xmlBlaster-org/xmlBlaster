@@ -315,7 +315,7 @@ public class MsgInterceptor extends Assert implements I_Callback, I_StreamingCal
       Msg[] msgs = getMsgs(oid, state);
       //System.out.println("MsgInterceptor: FOUND " + msgs.length + " entries for msg oid='" + oid + "' with state='" + state);
       if (msgs.length > 1)
-         throw new XmlBlasterException("Msgs", "update(oid=" + oid + ", state=" + state + ") " + msgs.length + " arrived instead of zero or one");
+         throw new XmlBlasterException(getGlobal(), ErrorCode.LEGACY, "Msgs", "update(oid=" + oid + ", state=" + state + ") " + msgs.length + " arrived instead of zero or one");
       if (msgs.length == 0)
          return null;
       return msgs[0];

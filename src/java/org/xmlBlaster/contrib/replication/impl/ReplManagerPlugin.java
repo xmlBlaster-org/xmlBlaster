@@ -133,6 +133,7 @@ public class ReplManagerPlugin extends GlobalInfo implements
        * @deprecated
        * @param data
        */
+      @Deprecated
       public Counter(long[] data) {
          boolean oldStyle = data.length < 5;
          if (oldStyle) { // TODO remove this once no more old data around
@@ -2117,45 +2118,6 @@ public class ReplManagerPlugin extends GlobalInfo implements
                + "' with key '" + propName + "' found. Starting by 0'");
          return new long[14];
       }
-   }
-
-   /**
-    * @deprecated
-    * @param persistentInfo
-    * @param propName
-    * @return
-    */
-   private static long[] readOldReplDataOldStyle(I_Info persistentInfo,
-         String propName) {
-      String tmp = persistentInfo.get(propName, null);
-      long replKey = 0L;
-      long transKey = 0L;
-      long msgKey = 0L;
-      long minReplKey = 0L;
-      if (tmp != null) {
-         StringTokenizer tokenizer = new StringTokenizer(tmp, " ");
-         if (tokenizer.hasMoreTokens()) {
-            tmp = tokenizer.nextToken().trim();
-            replKey = parseLong(tmp, 0L);
-            if (tokenizer.hasMoreTokens()) {
-               tmp = tokenizer.nextToken().trim();
-               transKey = parseLong(tmp, 0L);
-               if (tokenizer.hasMoreTokens()) {
-                  tmp = tokenizer.nextToken().trim();
-                  msgKey = parseLong(tmp, 0L);
-                  if (tokenizer.hasMoreTokens()) {
-                     tmp = tokenizer.nextToken().trim();
-                     minReplKey = parseLong(tmp, 0L);
-                  }
-               }
-            }
-         }
-      } else {
-         log.info("No entry found in persistent map '"
-               + ReplicationConstants.CONTRIB_PERSISTENT_MAP
-               + "' with key '" + propName + "' found. Starting by 0'");
-      }
-      return new long[] { replKey, transKey, msgKey, minReplKey };
    }
 
    public static void storeReplData(I_Info persistentInfo, String propName,

@@ -45,7 +45,7 @@ public class ThreadLister {
       g.enumerate(threads, false);
       g.enumerate(groups, false);
       out.println(indent + "Thread Group: " + g.getName() + "  Max Priority: "
-            + g.getMaxPriority() + (g.isDaemon() ? " Daemon" : ""));
+            + g.getMaxPriority());
       for (int i = 0; i < numThreads; i++)
          print_thread_info(out, threads[i], indent + "    ");
       for (int i = 0; i < num_groups; i++)

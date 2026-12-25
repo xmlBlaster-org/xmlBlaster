@@ -144,15 +144,6 @@ final public class AuthenticateProtector implements I_Authenticate
       return (subjectInfo == null) ? null : subjectInfo.getSubjectInfoProtector();
    }
 
-   /**
-    * @deprecated Security hole, currently need by MainGUI.java
-    */
-   public SessionInfo unsecureCreateSession(SessionName loginName) throws XmlBlasterException {
-      org.xmlBlaster.client.qos.ConnectQos connectQos = new org.xmlBlaster.client.qos.ConnectQos(glob);
-      connectQos.setSessionName(loginName);
-      return this.authenticate.unsecureCreateSession(connectQos);
-   }
-
    public String toXml() throws XmlBlasterException {
       return this.authenticate.toXml();
    }

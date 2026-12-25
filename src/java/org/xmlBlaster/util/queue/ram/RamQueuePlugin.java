@@ -423,6 +423,7 @@ public final class RamQueuePlugin implements I_Queue, I_StoragePlugin
     * @see I_Queue#peekWithLimitEntry(I_QueueEntry)
     * @deprecated
     */
+   @Deprecated
    public ArrayList peekWithLimitEntry(I_QueueEntry limitEntry) throws XmlBlasterException {
       if (limitEntry == null) return new ArrayList();
       synchronized (this) {

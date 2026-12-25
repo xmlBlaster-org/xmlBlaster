@@ -932,7 +932,7 @@ public class Property implements Cloneable {
         if (!tmp.isBlank()) {
            try {
               Class a = Class.forName(tmp.trim());
-              Constructor<java.util.function.Function<String, String>> constr = a.getConstructor(null);
+              Constructor<java.util.function.Function<String, String>> constr = a.getConstructor();
               decoder = constr.newInstance();
            } catch (Exception ex) {
               throw new XmlBlasterException(Global.instance(), ErrorCode.RESOURCE_CONFIGURATION, ME + ".Error",

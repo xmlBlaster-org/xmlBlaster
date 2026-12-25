@@ -47,6 +47,7 @@ public final class ClientProperty extends EncodableData
     * @param encoding null or Constants.ENCODING_BASE64="base64"
     * @deprecated you should use the constructors with no global
     */
+   @Deprecated
    public ClientProperty(Global glob, String name, String type, String encoding) {
       super("clientProperty", name, type, encoding);
       ME = "ClientProperty";
@@ -68,6 +69,7 @@ public final class ClientProperty extends EncodableData
     * @param encoding null or Constants.ENCODING_BASE64="base64"
     * @deprecated you should use the alternative with no global.
     */
+   @Deprecated
    public ClientProperty(Global glob, String name, String type, String encoding, String value) {
       super("clientProperty", name, type, encoding, value);
       ME = "ClientProperty";

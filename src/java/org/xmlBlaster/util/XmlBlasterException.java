@@ -484,6 +484,7 @@ public class XmlBlasterException extends Exception implements java.io.Serializab
    /**
     * @deprecated Please use constructor which uses ErrorCode
     */
+   @Deprecated
    public XmlBlasterException(String location, String message) {
       this((Global)null, ErrorCode.LEGACY, location, message, (Throwable)null);
    }
