@@ -97,6 +97,8 @@ TODO
    <property name="debug" value="on"/>
    <property name="optimize" value="off" />
    <property name="deprecation" value="off" />
+   <!-- -proc:none: no annotation processing (log4j-core brings a processor which we do not need) -->
+   <property name="javac.args" value="-proc:none" />
 
    <property name="xmlblaster_absolute_home" value="${user.dir}"/>
    <property name="xmlBlaster.home" value="${basedir}"/>
@@ -705,7 +707,9 @@ TODO
             optimize="${optimize}"
             deprecation="${deprecation}"
             source="${JVM.source}"
-            target="${JVM.target}" />
+            target="${JVM.target}">
+            <compilerarg line="${javac.args}"/>
+      </javac>
 
       <!-- javac srcdir="${req.dir}" destdir="${build.dest}" classpath="${cp}" / -->
 
@@ -765,7 +769,9 @@ TODO
             optimize="${optimize}"
             deprecation="${deprecation}"
             source="${JVM.source}"
-            target="${JVM.target}" />
+            target="${JVM.target}">
+            <compilerarg line="${javac.args}"/>
+      </javac>
       <jar destfile="${build.dir}/demo.jar" basedir="${build.dest}" includes="javaclients/**/*.class,http/**/*.class,Hello*,DomQuery*,javaclients/**/*.gif"/>
       <copy file="${build.dir}/demo.jar" tofile="${lib.dir}/demo.jar"/>
    </target>
@@ -829,6 +835,7 @@ TODO
             deprecation="${deprecation}"
             source="${JVM.source}"
             target="${JVM.target}">
+            <compilerarg line="${javac.args}"/>
       </javac>
       <jar destfile="${build.dir}/testsuite.jar" basedir="${build.dest}" includes="org/xmlBlaster/test/**"/>
       <copy file="${build.dir}/testsuite.jar" tofile="${lib.dir}/testsuite.jar"/>
@@ -906,7 +913,9 @@ TODO
             optimize="${optimize}"
             deprecation="${deprecation}"
             source="${JVM.source}"
-            target="${JVM.target}" />
+            target="${JVM.target}">
+            <compilerarg line="${javac.args}"/>
+      </javac>
 
       <jar destfile="${build.dir}/JmsAdapter.jar">
          <fileset dir="${build.dest}" includes="**/JmsAdapter.class"/>
