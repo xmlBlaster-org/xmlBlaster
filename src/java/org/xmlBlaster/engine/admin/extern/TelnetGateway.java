@@ -66,7 +66,8 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    private Timestamp timerKey;
    private long sessionTimeout = 3600000L; // autologout after 1 hour
 
-   private ConnectionServer connectionServer;
+   /** The telnet connection of this instance, set by remotecons via register() */
+   private volatile ConnectionServer connectionServer;
    private AddressServer addressServer;
 
    private String lastCommand = "";
@@ -88,7 +89,10 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
     */
    public boolean initialize(ServerScope glob, CommandManager commandManager) throws XmlBlasterException {
       initializeVariables(glob, commandManager, true);
-      return initListener();
+      boolean started = initListener();
+      if (started)
+         this.isShutdown = false; // getInstance() now creates one instance per telnet connection
+      return started;
    }
 
    /**
@@ -131,11 +135,6 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
          this.glob.getTelnetSessionTimer().removeTimeoutListener(this.timerKey);
          this.timerKey = null;
       }
-   }
-
-   protected void finalize() {
-      stopTimer();
-      disconnect();
    }
 
    /**
@@ -422,10 +421,54 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
 
       //!!!! register to CommandManager as it needs to destroy the timer?? what in cluster env?
 
+      removeClosedConnections();
+
       TelnetGateway telnetGateway = new TelnetGateway();
       telnetGateway.initializeVariables(glob, commandManager, false);
-      this.telnetInstancesSet.add(telnetGateway); 
+      synchronized (this.telnetInstancesSet) {
+         this.telnetInstancesSet.add(telnetGateway);
+      }
       return telnetGateway;
+   }
+
+   /**
+    * Called on the bootstrap instance: Forget the instances of telnet connections which are closed,
+    * their xmlBlaster session is logged out.
+    * remotecons gives no callback when a connection is closed, but its ConnectionServer thread terminates.
+    */
+   private void removeClosedConnections() {
+      TelnetGateway[] closed;
+      synchronized (this.telnetInstancesSet) {
+         java.util.List list = new java.util.ArrayList();
+         Iterator it = this.telnetInstancesSet.iterator();
+         while (it.hasNext()) {
+            TelnetGateway gw = (TelnetGateway)it.next();
+            if (gw.isConnectionClosed()) {
+               it.remove();
+               list.add(gw);
+            }
+         }
+         closed = (TelnetGateway[])list.toArray(new TelnetGateway[list.size()]);
+      }
+      for (int i = 0; i < closed.length; i++) {
+         closed[i].closeConnection();
+      }
+   }
+
+   /** @return true if the telnet connection of this instance has terminated */
+   private boolean isConnectionClosed() {
+      ConnectionServer server = this.connectionServer;
+      return server != null && server.getState() == Thread.State.TERMINATED;
+   }
+
+   /**
+    * Cleanup of one telnet connection: stop its timer and logout its session.
+    * Note: Does not remove the telnet session timer which is shared by all connections, see shutdown()
+    */
+   private void closeConnection() {
+      stopTimer();
+      disconnect();
+      isLogin = false;
    }
 
    public String getName() {
@@ -465,19 +508,21 @@ public final class TelnetGateway implements CommandHandlerIfc, I_ExternGateway, 
    public void shutdown() {
       //Thread.currentThread().dumpStack();
       if (log.isLoggable(Level.FINER)) log.finer("Invoking shutdown()");
-      isLogin = false;
       if (this.glob.hasTelnetSessionTimer()) {
          stopTimer();
          this.glob.removeTelnetSessionTimer();
       }
-      disconnect();
+      disconnect(); // needs isLogin==true to logout
+      isLogin = false;
       if (this.telnetInstancesSet != null) {
-         Iterator it = telnetInstancesSet.iterator();
-         while(it.hasNext()) {
-            TelnetGateway gw = (TelnetGateway)it.next();
-            gw.shutdown();
+         TelnetGateway[] arr;
+         synchronized (this.telnetInstancesSet) {
+            arr = (TelnetGateway[])this.telnetInstancesSet.toArray(new TelnetGateway[this.telnetInstancesSet.size()]);
+            this.telnetInstancesSet.clear();
          }
-         this.telnetInstancesSet.clear();
+         for (int i = 0; i < arr.length; i++) {
+            arr[i].shutdown();
+         }
          //telnetInstancesSet = null;
       }
       if (rs != null) {
