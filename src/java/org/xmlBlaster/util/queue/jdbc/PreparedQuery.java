@@ -6,7 +6,6 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 
 package org.xmlBlaster.util.queue.jdbc;
 
-import org.xmlBlaster.util.ThreadLister;
 import org.xmlBlaster.util.XmlBlasterException;
 import org.xmlBlaster.util.def.ErrorCode;
 import java.sql.Connection;
@@ -243,28 +242,5 @@ class PreparedQuery {
          this.isClosed = true;
       }
    }
-
-
-   /*
-    * TODO this method should not be needed. Check if close is really always invoked.
-    */
-   public void finalize() {
-      try {
-         if (!this.isClosed) {
-            log.severe("Closing in finalize: there must be a close() leak: " + XmlBlasterException.createVersionInfo() + ": " + ThreadLister.getAllStackTraces());
-            close(SUCCESS);
-         }
-      }
-      catch(Throwable ex) {
-         ex.printStackTrace();
-      }
-      try {
-         super.finalize();
-      }
-      catch (Throwable e) {
-         e.printStackTrace();
-      }
-   }
-
 }
 
