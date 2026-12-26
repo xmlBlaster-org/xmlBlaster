@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.contrib.db;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.sql.Connection;
@@ -120,7 +122,7 @@ public class DbPool implements I_DbPool, I_PoolManager {
       if (createInterceptorClass != null) {
          ClassLoader cl = this.getClass().getClassLoader();
          try {
-            createInterceptor = (I_DbCreateInterceptor)cl.loadClass(createInterceptorClass).newInstance();
+            createInterceptor = (I_DbCreateInterceptor)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(createInterceptorClass));
             createInterceptor.init(info);
             if (log.isLoggable(Level.FINE)) 
                log.fine(createInterceptorClass + " created and initialized");
@@ -153,7 +155,7 @@ public class DbPool implements I_DbPool, I_PoolManager {
             driver = st.nextToken().trim();
             //log.info("Trying JDBC driver Class.forName('" + driver + "') ...");
             Class cl = Class.forName(driver);
-            java.sql.Driver dr = (java.sql.Driver)cl.newInstance();
+            java.sql.Driver dr = (java.sql.Driver)ReflectionHelper.newInstance(MethodHandles.lookup(), cl);
             java.sql.DriverManager.registerDriver(dr);
             log.info("Jdbc driver '" + driver + "' loaded.");
          }

@@ -92,7 +92,10 @@ public class TestThreadLeak extends TestCase implements I_Callback {
    void dumpThreadStack() throws Exception {
       if ( pid != null && !osName.startsWith("Window")) {
          Runtime runtime = Runtime.getRuntime();
-         Process p = runtime.exec("kill -3 " + pid);
+         java.util.StringTokenizer st = new java.util.StringTokenizer("kill -3 " + pid);
+         String[] cmd = new String[st.countTokens()];
+         for (int i = 0; st.hasMoreTokens(); i++) cmd[i] = st.nextToken();
+         Process p = runtime.exec(cmd);
          p.waitFor();
       } else {
          log.info("Could not dump stack pid="+pid+" os="+osName);

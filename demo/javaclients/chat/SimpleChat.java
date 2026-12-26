@@ -399,7 +399,7 @@ public class SimpleChat extends Frame implements I_Callback, ActionListener, I_C
 
       SimpleChat chat = new SimpleChat(glob);
       chat.setSize(460,350);
-      chat.show();
+      chat.setVisible(true);
    }
 }
 

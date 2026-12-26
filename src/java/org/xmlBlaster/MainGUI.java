@@ -163,7 +163,7 @@ public class MainGUI extends Frame implements Runnable, org.xmlBlaster.util.log.
     */
    public void run()
    {
-      show();
+      setVisible(true);
       if (this.xmlBlasterMain == null)
          this.xmlBlasterMain = new org.xmlBlaster.Main(glob, this);
    }
@@ -427,7 +427,7 @@ public class MainGUI extends Frame implements Runnable, org.xmlBlaster.util.log.
       if (!isShowing()) {
          registerLogEvents();
          if (log.isLoggable(Level.FINE)) log.fine("Show window again ...");
-         show();
+         setVisible(true);
       }
    }
 

@@ -6,6 +6,7 @@ Comment:   Properties for xmlBlaster
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
 
+import java.lang.invoke.MethodHandles;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -1776,7 +1777,7 @@ public class Global implements Cloneable
                   Class clfc = Thread.currentThread().getContextClassLoader().loadClass(clf);
 
 
-                  classLoaderFactory = (ClassLoaderFactory)clfc.newInstance();
+                  classLoaderFactory = (ClassLoaderFactory)ReflectionHelper.newInstance(MethodHandles.lookup(), clfc);
                   classLoaderFactory.init(this);
                   return classLoaderFactory;
 

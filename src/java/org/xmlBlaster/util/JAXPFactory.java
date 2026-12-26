@@ -17,6 +17,7 @@
  */
 package org.xmlBlaster.util;
 
+import java.lang.invoke.MethodHandles;
 import javax.xml.parsers.SAXParserFactory;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.FactoryConfigurationError;
@@ -51,7 +52,7 @@ public class JAXPFactory {
          return newSAXParserFactory();
       }
       try {
-         SAXParserFactory spf = (SAXParserFactory) factory.getClass().getClassLoader().loadClass(factoryName).newInstance();
+         SAXParserFactory spf = (SAXParserFactory) ReflectionHelper.newInstance(MethodHandles.lookup(), factory.getClass().getClassLoader().loadClass(factoryName));
          return  spf;
       } catch (Exception e) {
          throw new FactoryConfigurationError(e,e.getMessage());
@@ -75,7 +76,7 @@ public class JAXPFactory {
          return newDocumentBuilderFactory();
       }
       try {
-         DocumentBuilderFactory dbf = (DocumentBuilderFactory) factory.getClass().getClassLoader().loadClass(factoryName).newInstance();
+         DocumentBuilderFactory dbf = (DocumentBuilderFactory) ReflectionHelper.newInstance(MethodHandles.lookup(), factory.getClass().getClassLoader().loadClass(factoryName));
          return dbf;
       } catch (Exception e) {
          throw new FactoryConfigurationError(e,e.getMessage());
@@ -99,7 +100,7 @@ public class JAXPFactory {
          return newTransformerFactory();
       }
       try {
-         TransformerFactory tf = (TransformerFactory) factory.getClass().getClassLoader().loadClass(factoryName).newInstance();
+         TransformerFactory tf = (TransformerFactory) ReflectionHelper.newInstance(MethodHandles.lookup(), factory.getClass().getClassLoader().loadClass(factoryName));
          return tf;
       } catch (Exception e) {
          throw new TransformerFactoryConfigurationError(e,e.getMessage());

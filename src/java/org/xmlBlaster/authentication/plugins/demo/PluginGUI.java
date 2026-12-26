@@ -240,7 +240,7 @@ public class PluginGUI extends JFrame {
     **************************************************************************/
    public void printAction(MethodName key) {
       actionOut.setText(key.toString());
-      outKey.disable();
+      outKey.setEnabled(false);
       if(key == MethodName.CONNECT) {
          outKey.setText("");
          outKey.setEditable(false);

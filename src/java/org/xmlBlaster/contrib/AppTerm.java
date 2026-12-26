@@ -1,5 +1,7 @@
 package org.xmlBlaster.contrib;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.awt.Color;
 import java.awt.EventQueue;
 import java.awt.Font;
@@ -343,7 +345,7 @@ public class AppTerm extends JFrame implements KeyListener {
          // URLClassLoader urlClassLoader = URLClassLoader.newInstance(null, ClassLoader.getSystemClassLoader());
          ClassLoader classLoader = ClassLoader.getSystemClassLoader();
          Class clazz = classLoader.loadClass(className);
-         Object obj = clazz.newInstance();
+         Object obj = ReflectionHelper.newInstance(MethodHandles.lookup(), clazz);
          Method main = clazz.getDeclaredMethod("main", new Class[] {String[].class });
          String[] vals = stripArgs(args);
          main.invoke(obj, new Object[] { vals });

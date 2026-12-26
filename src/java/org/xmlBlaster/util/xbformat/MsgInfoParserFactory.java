@@ -5,6 +5,8 @@
  ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.xbformat;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -137,7 +139,7 @@ public class MsgInfoParserFactory {
          Class clazz;
          try {
             clazz = java.lang.Class.forName(className);
-            msgInfoParser = (I_MsgInfoParser) clazz.newInstance();
+            msgInfoParser = (I_MsgInfoParser) ReflectionHelper.newInstance(MethodHandles.lookup(), clazz);
          } catch (Exception e) {
             throw new XmlBlasterException(glob,
                   ErrorCode.RESOURCE_CONFIGURATION_PLUGINFAILED,

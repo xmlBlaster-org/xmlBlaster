@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.contrib.dbwriter;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -143,7 +145,7 @@ public class DbWriter implements I_Update {
       if (dbPool == null) {
          String dbPoolClass = info.get("dbPool.class", "org.xmlBlaster.contrib.db.DbPool");
          if (dbPoolClass.length() > 0) {
-             dbPool = (I_DbPool)cl.loadClass(dbPoolClass).newInstance();
+             dbPool = (I_DbPool)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbPoolClass));
              dbPool.init(info);
              if (log.isLoggable(Level.FINE)) log.fine(dbPoolClass + " created and initialized");
          }
@@ -175,7 +177,7 @@ public class DbWriter implements I_Update {
       String writerClass = this.info.get("dbWriter.writer.class", "org.xmlBlaster.contrib.dbwriter.Writer").trim();
    
       if (parserClass.length() > 0) {
-          this.parser = (I_Parser)cl.loadClass(parserClass).newInstance();
+          this.parser = (I_Parser)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(parserClass));
           this.parser.init(info);
           if (log.isLoggable(Level.FINE)) log.fine(parserClass + " created and initialized");
       }
@@ -183,7 +185,7 @@ public class DbWriter implements I_Update {
          log.info("Couldn't initialize I_Parser, please configure 'parser.class' if you need a conversion.");
       
       if (writerClass.length() > 0) {
-         this.writer = (I_Writer)cl.loadClass(writerClass).newInstance();
+         this.writer = (I_Writer)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(writerClass));
          this.writer.init(info);
           if (log.isLoggable(Level.FINE)) log.fine(writerClass + " created and initialized");
       }
@@ -192,7 +194,7 @@ public class DbWriter implements I_Update {
 
       this.isAlive = true;
       if (momClass.length() > 0) {
-         this.eventEngine = (I_ChangePublisher)cl.loadClass(momClass).newInstance();
+         this.eventEngine = (I_ChangePublisher)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(momClass));
          this.eventEngine.registerAlertListener(this, null);
          this.eventEngine.init(info);
          if (log.isLoggable(Level.FINE)) log.fine(momClass + " created and initialized");

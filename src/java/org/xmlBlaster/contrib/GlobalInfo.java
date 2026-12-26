@@ -15,6 +15,8 @@ trace[org.xmlBlaster.contrib.dbwatcher.DbWatcher]=true
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.contrib;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import org.xmlBlaster.contrib.replication.ReplicationConverter;
 import org.xmlBlaster.util.Global;
 import org.xmlBlaster.util.ReplaceVariable;
@@ -148,7 +150,7 @@ public abstract class GlobalInfo implements I_Plugin, I_Info {
             return plugin;
          }
          ClassLoader cl = ReplicationConverter.class.getClassLoader();
-         plugin = (I_ContribPlugin)cl.loadClass(pluginClassName).newInstance();
+         plugin = (I_ContribPlugin)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(pluginClassName));
          plugin.init(info);
          if (registryName != null)
             info.putObject(registryName, plugin);

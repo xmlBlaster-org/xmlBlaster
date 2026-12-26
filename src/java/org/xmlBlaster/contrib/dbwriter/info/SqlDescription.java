@@ -7,6 +7,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.contrib.dbwriter.info;
 
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.FileInputStream;
@@ -213,7 +215,7 @@ public class SqlDescription {
               if (injector == null) {
                  if (injectorClass.length() > 0) {
                     ClassLoader cl = ReplicationConverter.class.getClassLoader();
-                    injector = (I_StatementInjector)cl.loadClass(injectorClass).newInstance();
+                    injector = (I_StatementInjector)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(injectorClass));
                     if (log.isLoggable(Level.FINE)) 
                        log.fine(injectorClass + " created and initialized");
                     info.putObject(injectorClass + ".object" ,injector);

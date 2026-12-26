@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.jmxgui;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import javax.swing.event.*;
 import javax.swing.tree.*;
 
@@ -61,7 +63,7 @@ public class MyExpansionListener implements TreeSelectionListener {
     ht = cc.getClasses();
     c = (Class)ht.get(strNode.trim());
     if ( c != null) {
-      myPanel = (JmxPlugin) c.newInstance();
+      myPanel = (JmxPlugin) ReflectionHelper.newInstance(MethodHandles.lookup(), c);
       //TODO: Retrieve servername from tree
       myPanel.setTargetServerName("localhost");
       myPanel.setGlobal(glob);

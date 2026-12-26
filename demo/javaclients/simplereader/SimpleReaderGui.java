@@ -148,7 +148,7 @@ public class SimpleReaderGui extends JFrame implements I_Callback {
 		}
 		if (srGui != null) {
 			srGui.setSize(640, 480);
-			srGui.show();
+			srGui.setVisible(true);
 		}
 	}
 

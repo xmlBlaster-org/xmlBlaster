@@ -6,6 +6,8 @@ Comment:   Support check of message content with XPath expressions.
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.engine.mime.xpath;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -371,7 +373,7 @@ public class XPathFilter implements I_Plugin, I_AccessFilter {
 
            try {
                
-               Object o = Class.forName(klass).newInstance();
+               Object o = ReflectionHelper.newInstance(MethodHandles.lookup(), Class.forName(klass));
                if (!(o instanceof Function)) {
                    throw new XmlBlasterException(this.glob, ErrorCode.USER_ILLEGALARGUMENT, ME, "Extension function \""
                                                  + klass + "\" does not implement org.jaxen.Function");

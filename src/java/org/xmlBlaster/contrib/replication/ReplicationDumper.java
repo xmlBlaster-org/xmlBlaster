@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 
 package org.xmlBlaster.contrib.replication;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -96,7 +98,7 @@ public class ReplicationDumper implements I_Writer, ReplicationConstants, I_Time
       String parserClass = this.info.get("parser.class", "org.xmlBlaster.contrib.dbwriter.SqlInfoParser").trim();
       if (parserClass.length() > 0) {
          ClassLoader cl = this.getClass().getClassLoader();
-         this.parserForOldInUpdates = (I_Parser)cl.loadClass(parserClass).newInstance();
+         this.parserForOldInUpdates = (I_Parser)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(parserClass));
          this.parserForOldInUpdates.init(info_);
          if (log.isLoggable(Level.FINE)) 
             log.fine(parserClass + " created and initialized");

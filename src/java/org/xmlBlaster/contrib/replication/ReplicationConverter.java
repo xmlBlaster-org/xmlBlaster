@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.contrib.replication;
 
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.ArrayList;
@@ -110,7 +112,7 @@ public class ReplicationConverter implements I_DataConverter, ReplicationConstan
       if (dbSpecific == null) {
          if (dbSpecificClass.length() > 0) {
             ClassLoader cl = ReplicationConverter.class.getClassLoader();
-            dbSpecific = (I_DbSpecific)cl.loadClass(dbSpecificClass).newInstance();
+            dbSpecific = (I_DbSpecific)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbSpecificClass));
             if (log.isLoggable(Level.FINE)) 
                log.fine(dbSpecificClass + " created and initialized");
             info.putObject(dbSpecificClass + ".object" ,dbSpecific);
@@ -151,7 +153,7 @@ public class ReplicationConverter implements I_DataConverter, ReplicationConstan
       ClassLoader cl = this.getClass().getClassLoader();
       String transformerClassName = info.get("transformer.class", "");
       if (transformerClassName != null && transformerClassName.length() > 0) {
-         this.transformer = (I_AttributeTransformer)cl.loadClass(transformerClassName).newInstance();
+         this.transformer = (I_AttributeTransformer)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(transformerClassName));
          this.transformer.init(info);
          log.info("Loaded transformer pluging '" + transformerClassName + "'");
       }

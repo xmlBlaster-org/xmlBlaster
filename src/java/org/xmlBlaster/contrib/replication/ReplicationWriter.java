@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 
 package org.xmlBlaster.contrib.replication;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -123,7 +125,7 @@ public class ReplicationWriter implements I_Writer, ReplicationConstants {
       String mapperClass = info_.get("replication.mapper.class", "org.xmlBlaster.contrib.replication.impl.DefaultMapper");
       if (mapperClass.length() > 0) {
          ClassLoader cl = ReplicationConverter.class.getClassLoader();
-         this.mapper = (I_Mapper)cl.loadClass(mapperClass).newInstance();
+         this.mapper = (I_Mapper)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(mapperClass));
          this.mapper.init(info_);
          if (log.isLoggable(Level.FINE)) 
             log.fine(mapperClass + " created and initialized");
@@ -158,7 +160,7 @@ public class ReplicationWriter implements I_Writer, ReplicationConstants {
       String prePostStatementClass = this.info.get("dbWriter.prePostStatement.class", "");
       if (prePostStatementClass.length() > 0) {
          ClassLoader cl = ReplicationConverter.class.getClassLoader();
-         this.prePostStatement = (I_PrePostStatement)cl.loadClass(prePostStatementClass).newInstance();
+         this.prePostStatement = (I_PrePostStatement)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(prePostStatementClass));
          this.prePostStatement.init(info_);
          if (log.isLoggable(Level.FINE)) 
             log.fine(prePostStatementClass + " created and initialized");
@@ -177,7 +179,7 @@ public class ReplicationWriter implements I_Writer, ReplicationConstants {
       String parserClass = this.info.get("parser.class", "org.xmlBlaster.contrib.dbwriter.SqlInfoParser").trim();
       if (parserClass.length() > 0) {
          ClassLoader cl = this.getClass().getClassLoader();
-         this.parserForOldInUpdates = (I_Parser)cl.loadClass(parserClass).newInstance();
+         this.parserForOldInUpdates = (I_Parser)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(parserClass));
          this.parserForOldInUpdates.init(info_);
          if (log.isLoggable(Level.FINE)) 
             log.fine(parserClass + " created and initialized");

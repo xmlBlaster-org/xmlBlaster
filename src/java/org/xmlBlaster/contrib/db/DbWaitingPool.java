@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.contrib.db;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.sql.Connection;
@@ -114,7 +116,7 @@ public class DbWaitingPool implements I_DbPool {
          if (createInterceptorClass != null) {
             ClassLoader cl = this.getClass().getClassLoader();
             try {
-               createInterceptor = (I_DbCreateInterceptor)cl.loadClass(createInterceptorClass).newInstance();
+               createInterceptor = (I_DbCreateInterceptor)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(createInterceptorClass));
                createInterceptor.init(info);
                if (log.isLoggable(Level.FINE)) 
                   log.fine(createInterceptorClass + " created and initialized");

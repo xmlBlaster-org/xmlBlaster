@@ -1,5 +1,7 @@
 package org.xmlBlaster.client;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.util.Global;
@@ -124,7 +126,7 @@ public class PluginLoader {
       try {
          if (log.isLoggable(Level.FINE)) log.fine("Trying Class.forName('"+param[0]+"') ...");
          Class cl = java.lang.Class.forName(param[0]);
-         clntPlugin = (I_ClientPlugin)cl.newInstance();
+         clntPlugin = (I_ClientPlugin)ReflectionHelper.newInstance(MethodHandles.lookup(), cl);
          PluginInfo pluginInfo = new PluginInfo(glob, null, this.getType(), this.getVersion());
          clntPlugin.init(glob, pluginInfo);
          if (log.isLoggable(Level.FINE)) log.fine("Found I_ClientPlugin '"+param[0]+"'");

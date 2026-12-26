@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.contrib.dbwatcher.detector;
 
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 
@@ -180,7 +182,7 @@ public class MD5ChangeDetector implements I_ChangeDetector
       if (this.dbPool == null) {
          String dbPoolClass = this.info.get("dbPool.class", "org.xmlBlaster.contrib.db.DbPool").trim();
          if (dbPoolClass.length() > 0) {
-            this.dbPool = (I_DbPool)cl.loadClass(dbPoolClass).newInstance();
+            this.dbPool = (I_DbPool)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbPoolClass));
             this.dbPool.init(info);
             if (log.isLoggable(Level.FINE)) log.fine(dbPoolClass + " created and initialized");
          }

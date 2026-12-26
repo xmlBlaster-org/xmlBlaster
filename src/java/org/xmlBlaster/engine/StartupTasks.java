@@ -114,7 +114,7 @@ public class StartupTasks implements I_Plugin {
             File f = new File(this.directoryName, this.scriptFileName);
             if (f.exists() && f.isFile() && f.canRead()) {
                try {
-                  this.scriptFileUrl = f.toURL();
+                  this.scriptFileUrl = f.toURI().toURL();
                } catch (MalformedURLException e) {
                   log.warning(e.toString());
                }

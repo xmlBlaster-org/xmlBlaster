@@ -2723,7 +2723,7 @@ public final class RequestBroker extends NotificationBroadcasterSupport
       String summary =
          "[" + new java.sql.Timestamp(record.getMillis()).toString()
        + " " + record.getLevel().toString()
-       + " " + Thread.currentThread().getName() + "-" + record.getThreadID()
+       + " " + Thread.currentThread().getName() + "-" + record.getLongThreadID()
        + " " + source + "] ";
 
       String newLog = summary + record.getMessage();

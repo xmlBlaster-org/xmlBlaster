@@ -7,6 +7,8 @@ Version:   $Id$
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.protocol.jdbc;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.util.Global;
@@ -266,7 +268,7 @@ public class JdbcDriver implements I_Driver, I_Publish
             driver = st.nextToken().trim();
             if (log.isLoggable(Level.FINE)) log.fine("Trying JDBC driver Class.forName('" + driver + "') ...");
             Class cl = Class.forName(driver);
-            java.sql.Driver dr = (java.sql.Driver)cl.newInstance();
+            java.sql.Driver dr = (java.sql.Driver)ReflectionHelper.newInstance(MethodHandles.lookup(), cl);
             java.sql.DriverManager.registerDriver(dr);
             log.info("Jdbc driver '" + driver + "' loaded.");
          }

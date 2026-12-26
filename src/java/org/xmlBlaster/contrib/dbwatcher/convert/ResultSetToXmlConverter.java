@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.contrib.dbwatcher.convert;
 
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Logger;
 
 import java.io.ByteArrayOutputStream;
@@ -137,7 +139,7 @@ public class ResultSetToXmlConverter implements I_DataConverter
       
       String transformerClassName = info.get("transformer.class", "");
       if (transformerClassName != null && transformerClassName.length() > 0) {
-         this.transformer = (I_AttributeTransformer)cl.loadClass(transformerClassName).newInstance();
+         this.transformer = (I_AttributeTransformer)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(transformerClassName));
          this.transformer.init(info);
          log.info("Loaded transformer pluing '" + transformerClassName + "'");
       }

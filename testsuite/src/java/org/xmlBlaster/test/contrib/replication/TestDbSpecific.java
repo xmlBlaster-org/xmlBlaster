@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.test.contrib.replication;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.sql.Connection;
 import java.util.logging.Logger;
 
@@ -290,7 +292,7 @@ public class TestDbSpecific extends XMLTestCase implements I_ChangePublisher {
          if (dbSpecificName == null)
             dbSpecificName = "org.xmlBlaster.contrib.replication.impl.SpecificDefault";
          ClassLoader cl = DbWatcher.class.getClassLoader();
-         I_DbSpecific dbSpecific = (I_DbSpecific)cl.loadClass(dbSpecificName).newInstance();
+         I_DbSpecific dbSpecific = (I_DbSpecific)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbSpecificName));
          assertNotNull("dbSpecific must not be null, check the classname", dbSpecific);
          info.put("mom.class", "org.xmlBlaster.test.contrib.replication.TestDbSpecific");
          dbSpecific.init(info);

@@ -422,7 +422,7 @@ public class DirectoryManager {
                throw new XmlBlasterException(this.global, ErrorCode.RESOURCE_FILEIO, ME + ".moveTo", "could not delete the existing file '" + destinationFile.getCanonicalPath() + "' to '" + destinationDirectory.getName() + "' before moving avay '" + relativeName + "' after processing");
          }
          if (copyOnMove) {
-            InputStream inputStream = file.toURL().openStream();
+            InputStream inputStream = file.toURI().toURL().openStream();
             BufferedInputStream bis = new BufferedInputStream(inputStream);
             try {
                FileOutputStream os = new FileOutputStream(destinationFile);

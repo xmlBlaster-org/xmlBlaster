@@ -6,6 +6,8 @@ Comment:   Main class to invoke the xmlBlaster server
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -133,7 +135,7 @@ public class Main implements I_RunlevelListener, I_Main, I_SignalListener, I_Xml
       String initClass = System.getProperty("xmlBlaster/initClassName", "");
       if (initClass.length() > 0) {
         try {
-          this.getClass().getClassLoader().loadClass(initClass).newInstance();
+          ReflectionHelper.newInstance(MethodHandles.lookup(), this.getClass().getClassLoader().loadClass(initClass));
          } catch (Exception e) {
             e.printStackTrace();
          }

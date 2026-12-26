@@ -228,8 +228,8 @@ public class XbFormatter extends Formatter {
       sb.append(" ");
       sb.append(levelString);//record.getLevel().getLocalizedName());
       sb.append(" ");
-      if (record.getThreadID() > 0) {
-         sb.append(""+record.getThreadID()).append("-");
+      if (record.getLongThreadID() > 0) {
+         sb.append(""+record.getLongThreadID()).append("-");
          sb.append(Thread.currentThread().getName());
          sb.append(" ");
       }

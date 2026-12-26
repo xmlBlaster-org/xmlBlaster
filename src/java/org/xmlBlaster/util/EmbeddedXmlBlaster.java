@@ -7,6 +7,7 @@ Version:   $Id$
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
 
+import java.lang.invoke.MethodHandles;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 import org.xmlBlaster.I_Main;
@@ -192,7 +193,7 @@ public class EmbeddedXmlBlaster
          cl = factory.getXmlBlasterClassLoader();
          if( log.isLoggable(Level.FINE)) log.fine("Get first instance of org.xmlBlaster.Main via own class loader.");
 
-         this.xmlBlasterMain = (I_Main)cl.loadClass("org.xmlBlaster.Main").newInstance();
+         this.xmlBlasterMain = (I_Main)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass("org.xmlBlaster.Main"));
          // java.util.Properties props = glob.getProperty().getProperties();
          // this.xmlBlasterMain.init(props);
          this.xmlBlasterMain.init(glob);

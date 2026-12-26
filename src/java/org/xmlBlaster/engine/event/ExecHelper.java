@@ -6,6 +6,7 @@ import java.io.InputStreamReader;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.StringTokenizer;
 import java.util.logging.Logger;
 
 import org.xmlBlaster.engine.EventPlugin;
@@ -138,14 +139,15 @@ public class ExecHelper {
 
          String[] envArray = arrayList.toArray(new String[arrayList.size()]);
 
+         String[] cmdArray = splitCommand(this.command);
          if (envArray.length > 0 && this.dir != null) {
-            p = r.exec(this.command, envArray, this.dir);
+            p = r.exec(cmdArray, envArray, this.dir);
          } else if (envArray.length > 0) {
-            p = r.exec(this.command, envArray);
+            p = r.exec(cmdArray, envArray);
          } else if (this.dir != null) {
-            p = r.exec(this.command, new String[0], this.dir);
+            p = r.exec(cmdArray, new String[0], this.dir);
          } else {
-            p = r.exec(this.command);
+            p = r.exec(cmdArray);
          }
 
          if (this.waitFor) {
@@ -206,5 +208,18 @@ public class ExecHelper {
 
    public String getConfiguration() {
       return configuration == null ? "" : configuration;
+   }
+
+   /**
+    * Splits the command at white spaces, exactly like the deprecated Runtime.exec(String) does it.
+    */
+   static String[] splitCommand(String command) {
+      if (command.isEmpty())
+         throw new IllegalArgumentException("Empty command");
+      StringTokenizer st = new StringTokenizer(command);
+      String[] cmdArray = new String[st.countTokens()];
+      for (int i = 0; st.hasMoreTokens(); i++)
+         cmdArray[i] = st.nextToken();
+      return cmdArray;
    }
 }

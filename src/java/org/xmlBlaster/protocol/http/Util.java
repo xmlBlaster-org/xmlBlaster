@@ -39,7 +39,7 @@ public class Util
          if (session == null) {
             return defaultVal;
          }
-         String val = (String)session.getValue(name);
+         String val = (String)session.getAttribute(name);
 
          // Experiment von Marcel
          //String val = (String)session.getAttribute(name); // !!!! only since Servlet API 2.1

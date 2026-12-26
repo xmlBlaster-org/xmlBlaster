@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 package org.xmlBlaster.contrib.dbwatcher;
 
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.sql.ResultSet;
 import java.io.ByteArrayOutputStream;
 import java.io.BufferedOutputStream;
@@ -99,7 +101,7 @@ public class DbWatcher implements I_ChangeListener {
             ClassLoader cl = DbWatcher.class.getClassLoader();
             String momClass = info.get("mom.class", "org.xmlBlaster.contrib.dbwatcher.mom.XmlBlasterPublisher").trim();
             if (momClass.length() > 0) {
-               publisher = (I_ChangePublisher)cl.loadClass(momClass).newInstance();
+               publisher = (I_ChangePublisher)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(momClass));
                info.putObject("mom.publisher", publisher);
                if (log.isLoggable(Level.FINE)) 
                   log.fine(momClass + " created and initialized");
@@ -120,7 +122,7 @@ public class DbWatcher implements I_ChangeListener {
             ClassLoader cl = DbWatcher.class.getClassLoader();
             String dbPoolClass = info.get("dbPool.class", "org.xmlBlaster.contrib.db.DbPool");
             if (dbPoolClass.length() > 0) {
-                dbPool = (I_DbPool)cl.loadClass(dbPoolClass).newInstance();
+                dbPool = (I_DbPool)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbPoolClass));
                 if (log.isLoggable(Level.FINE)) 
                    log.fine(dbPoolClass + " created and initialized");
             }
@@ -184,7 +186,7 @@ public class DbWatcher implements I_ChangeListener {
       String alerSchedulerClasses = this.info.get("alertProducer.class", "org.xmlBlaster.contrib.dbwatcher.detector.AlertScheduler").trim(); // comma separated list
    
       if (converterClass.length() > 0) {
-          this.dataConverter = (I_DataConverter)cl.loadClass(converterClass).newInstance();
+          this.dataConverter = (I_DataConverter)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(converterClass));
           this.dataConverter.init(info);
           if (log.isLoggable(Level.FINE)) log.fine(converterClass + " created and initialized");
       }
@@ -195,7 +197,7 @@ public class DbWatcher implements I_ChangeListener {
       this.publisher = getChangePublisher(this.info);
 
       if (changeDetectorClass.length() > 0) {
-         this.changeDetector = (I_ChangeDetector)cl.loadClass(changeDetectorClass).newInstance();
+         this.changeDetector = (I_ChangeDetector)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(changeDetectorClass));
          this.changeDetector.init(info, this, this.dataConverter);
          if (log.isLoggable(Level.FINE)) log.fine(changeDetectorClass + " created and initialized");
       }
@@ -214,7 +216,7 @@ public class DbWatcher implements I_ChangeListener {
                if (log.isLoggable(Level.FINE)) log.fine("Existing AlertProducer '" + this.alertProducerArr[i] + "' reused.");
             }
             else {
-               this.alertProducerArr[i] = (I_AlertProducer)cl.loadClass(clazz).newInstance();
+               this.alertProducerArr[i] = (I_AlertProducer)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(clazz));
                if (log.isLoggable(Level.FINE)) log.fine("AlertProducer '" + this.alertProducerArr[i] + "' created.");
             }
             this.alertProducerArr[i].init(info, this.changeDetector);

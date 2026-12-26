@@ -6,6 +6,7 @@ Comment:   Basic xmlBlaster exception.
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util;
 
+import java.lang.invoke.MethodHandles;
 import java.io.StringWriter;
 import java.io.PrintWriter;
 import java.io.ByteArrayOutputStream;
@@ -107,10 +108,10 @@ public class XmlBlasterException extends Exception implements java.io.Serializab
          if (cname != null) { // Must be a class implementing I_XmlBlasterExceptionHandler
                try {
                   Class clz = ClassLoader.getSystemClassLoader().loadClass(cname);
-                  exceptionHandler = (I_XmlBlasterExceptionHandler) clz.newInstance();
+                  exceptionHandler = (I_XmlBlasterExceptionHandler) ReflectionHelper.newInstance(MethodHandles.lookup(), clz);
                } catch (ClassNotFoundException ex) {
                   Class clz = Thread.currentThread().getContextClassLoader().loadClass(cname);
-                  exceptionHandler = (I_XmlBlasterExceptionHandler) clz.newInstance();
+                  exceptionHandler = (I_XmlBlasterExceptionHandler) ReflectionHelper.newInstance(MethodHandles.lookup(), clz);
                }
          }
          //else {

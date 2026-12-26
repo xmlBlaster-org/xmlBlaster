@@ -491,7 +491,7 @@ public class InitialUpdater implements I_Update, I_ContribPlugin, I_ConnectionSt
                 if (!backupFile.exists()) {
                    final boolean copy = true;
                    if (copy) {
-                      BufferedInputStream bis = new BufferedInputStream(file.toURL().openStream());
+                      BufferedInputStream bis = new BufferedInputStream(file.toURI().toURL().openStream());
                       FileOutputStream os = new FileOutputStream(backupFileName);
                       long length = file.length();
                       long remaining = length;

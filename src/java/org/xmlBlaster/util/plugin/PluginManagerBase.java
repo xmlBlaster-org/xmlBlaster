@@ -6,6 +6,8 @@ Comment:   Baseclass to load plugins.
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.util.plugin;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.util.logging.Logger;
 import java.util.logging.Level;
 
@@ -226,12 +228,12 @@ public class PluginManagerBase implements I_PluginManager {
             URLClassLoader myLoader = factory.getPluginClassLoader(pluginInfo);
             if (log.isLoggable(Level.FINE)) log.fine("Found " + myLoader.getURLs().length + " plugin specific jar files for '" + pluginName + "' preferenced by xmlBlaster classLoader");
 
-            plugin = (I_Plugin)myLoader.loadClass(pluginName).newInstance();
+            plugin = (I_Plugin)ReflectionHelper.newInstance(MethodHandles.lookup(), myLoader.loadClass(pluginName));
             if (log.isLoggable(Level.FINE)) log.fine("Found I_Plugin '" + pluginName + "', loaded by PluginClassLoader");
          }
          else { // Use JVM default class loader:
            Class cl = java.lang.Class.forName(pluginName);
-           plugin = (I_Plugin)cl.newInstance();
+           plugin = (I_Plugin)ReflectionHelper.newInstance(MethodHandles.lookup(), cl);
          }
          if (usePluginCache) {
             this.glob.getPluginRegistry().register(pluginInfo.getId(), plugin);

@@ -6,6 +6,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 
 package org.xmlBlaster.util.queue.jdbc;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -135,7 +137,7 @@ public class XBDatabaseAccessor extends XBFactoryBase implements I_StorageProble
                      else
                         log.info("Using new contrib database pool '" + dbPoolClass + "'");
                   }
-                  dbPool = (I_DbPool)cl.loadClass(dbPoolClass).newInstance();
+                  dbPool = (I_DbPool)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbPoolClass));
                   if (log.isLoggable(Level.FINE)) 
                      log.fine(dbPoolClass + " created and initialized");
                }

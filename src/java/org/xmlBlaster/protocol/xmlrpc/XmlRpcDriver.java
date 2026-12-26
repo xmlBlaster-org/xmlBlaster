@@ -7,6 +7,8 @@ Version:   $Id$
 ------------------------------------------------------------------------------*/
 package org.xmlBlaster.protocol.xmlrpc;
 
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
@@ -220,7 +222,7 @@ public class XmlRpcDriver implements I_Driver, XmlRpcDriverMBean
         	 try {
             	 @SuppressWarnings("unchecked")
 				Class<XmlRpcCustomProxy> clazz = (Class<XmlRpcCustomProxy>) Class.forName(customProxy);
-            	 xmlRpcProxy = clazz.newInstance();
+            	 xmlRpcProxy = (XmlRpcCustomProxy)ReflectionHelper.newInstance(MethodHandles.lookup(), clazz);
             	 xmlRpcProxy.init(xblImpl,  auImpl);
         		 factoryFactory.add(xmlRpcProxy);
         		 log.info("Successfully instantiated custom proxy for XMLRPC");
@@ -235,6 +237,13 @@ public class XmlRpcDriver implements I_Driver, XmlRpcDriverMBean
         	 }
         	 catch (InstantiationException ex) {
         		 String txt = "Instantiation Exception for Default Constructor method for Class '" + customProxy + "'";
+                 throw new XmlBlasterException(this.glob, ErrorCode.USER_CONFIGURATION, ME + ".activate", txt, ex);
+        	 }
+        	 catch (XmlBlasterException | RuntimeException ex) {
+        		 throw ex; // thrown by the constructor of the custom proxy
+        	 }
+        	 catch (Exception ex) {
+        		 String txt = "Default Constructor of Class '" + customProxy + "' failed";
                  throw new XmlBlasterException(this.glob, ErrorCode.USER_CONFIGURATION, ME + ".activate", txt, ex);
         	 }
          }

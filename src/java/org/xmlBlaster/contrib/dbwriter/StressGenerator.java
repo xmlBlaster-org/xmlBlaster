@@ -5,6 +5,8 @@ Copyright: xmlBlaster.org, see xmlBlaster-LICENSE file
 ------------------------------------------------------------------------------*/
 
 package org.xmlBlaster.contrib.dbwriter;
+import java.lang.invoke.MethodHandles;
+import org.xmlBlaster.util.ReflectionHelper;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -60,7 +62,7 @@ public class StressGenerator /*extends Thread*/ {
       if (this.dbPool == null) {
          String dbPoolClass = this.info.get("dbPool.class", "org.xmlBlaster.contrib.db.DbPool");
          if (dbPoolClass.length() > 0) {
-             this.dbPool = (I_DbPool)cl.loadClass(dbPoolClass).newInstance();
+             this.dbPool = (I_DbPool)ReflectionHelper.newInstance(MethodHandles.lookup(), cl.loadClass(dbPoolClass));
              this.dbPool.init(info);
              if (log.isLoggable(Level.FINE)) log.fine(dbPoolClass + " created and initialized");
          }
